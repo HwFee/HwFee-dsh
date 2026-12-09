@@ -375,7 +375,10 @@ export function createToolViewEntries({ React }) {
     const items = todoItems(block)
     const done = items === null ? 0 : items.filter(item => item.status === 'completed').length
     const total = items === null ? 0 : items.length
-    const status = items === null ? '' : t('tool.todo.progress', { done, total })
+    // Counts ride the header's slim progress meter (track + `2/4`), not a
+    // `2/4 done` capsule: the capsule's grey lozenge sat abruptly against
+    // the title, while the meter keeps the header rhythm folded or open.
+    const progress = total === 0 ? undefined : { ratio: done / total, label: done + '/' + total }
     const request = items === null ? null : h('div', { className: 'dct-todo-list' }, items.map(function (item, index) {
       return h('div', { key: index, className: 'dct-todo-item', 'data-status': item.status },
         h('span', { className: 'dct-todo-check', 'aria-hidden': 'true' }, item.status === 'completed' ? '✓' : item.status === 'in_progress' ? '◐' : '○'),
@@ -393,8 +396,7 @@ export function createToolViewEntries({ React }) {
       expanded: disclosure.expanded === true,
       toggle: disclosure.toggle,
       expandable: request !== null || output !== null,
-      status,
-      statusTone: 'neutral',
+      progress,
       request,
       copyText: items === null ? '' : items.map(item => item.content).join('\n'),
       output,

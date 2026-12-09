@@ -417,6 +417,80 @@ test('todo_write hides the redundant ack line on success and keeps error output'
   assert.equal(flat(findAll(errTree, hasProp(TOOL_RESPOND_ATTR))[0]), 'Validation failed')
 })
 
+test('todo progress rides a slim header meter instead of a done capsule, and items carry three states', function () {
+  const byClass = function (tree, className) {
+    return findAll(tree, function (node) {
+      return node.props !== undefined && node.props.className === className
+    })
+  }
+  const tree = render('todo_write', settled('todo_write', {
+    todos: [
+      { content: 'Step 1', status: 'completed' },
+      { content: 'Step 2', status: 'completed' },
+      { content: 'Step 3', status: 'in_progress' },
+      { content: 'Step 4', status: 'pending' },
+    ],
+  }, ['Updated todo list: 1 pending, 1 in progress, 2 completed.']))
+
+  assert.equal(findAll(tree, hasProp(TOOL_STATUS_ATTR)).length, 0,
+    'no `2/4 done` capsule squats against the title any more')
+  assert.ok(!flat(tree).includes('完成 2/4'), 'the old capsule wording is gone')
+  const track = byClass(tree, 'dct-tool-progress-track')
+  assert.equal(track.length, 1)
+  assert.equal(track[0].props.role, 'progressbar')
+  assert.equal(track[0].props['aria-valuemin'], 0)
+  assert.equal(track[0].props['aria-valuemax'], 100)
+  assert.equal(track[0].props['aria-valuenow'], 50, 'two of four done fills half the meter')
+  assert.equal(track[0].props['aria-valuetext'], '2/4')
+  const fill = byClass(tree, 'dct-tool-progress-fill')
+  assert.equal(fill[0].props.style.width, '50%')
+  assert.deepEqual(byClass(tree, 'dct-tool-progress-label').map(flat), ['2/4'],
+    'the count stays as plain tabular text beside the track, not a lozenge')
+
+  const items = byClass(tree, 'dct-todo-item')
+  assert.deepEqual(items.map(function (item) { return item.props['data-status'] }),
+    ['completed', 'completed', 'in_progress', 'pending'])
+
+  const allDone = render('todo_write', settled('todo_write', {
+    todos: [{ content: 'Step 1', status: 'completed' }, { content: 'Step 2', status: 'completed' }],
+  }, ['Updated todo list: 0 pending, 0 in progress, 2 completed.']))
+  assert.equal(byClass(allDone, 'dct-tool-progress-track')[0].props['aria-valuenow'], 100)
+  assert.equal(byClass(allDone, 'dct-tool-progress-fill')[0].props.style.width, '100%')
+  assert.deepEqual(byClass(allDone, 'dct-tool-progress-label').map(flat), ['2/2'])
+
+  const empty = render('todo_write', settled('todo_write', { todos: [] }, ['Updated todo list: 0 pending, 0 in progress, 0 completed.']))
+  assert.equal(byClass(empty, 'dct-tool-progress-track').length, 0, 'an empty plan draws no meter')
+
+  const refined = buildCssFor(sanitize({}))
+  const trackAt = refined.indexOf('.dct-tool-progress-track {')
+  const fillAt = refined.indexOf('.dct-tool-progress-fill {', trackAt)
+  const trackRule = refined.slice(trackAt, fillAt)
+  assert.ok(trackRule.includes('width: 56px') && trackRule.includes('height: 4px'),
+    'the meter is a slim 56x4 track in the header rhythm')
+  const fillRule = refined.slice(fillAt, refined.indexOf('.dct-tool-progress-label {', fillAt))
+  assert.ok(fillRule.includes('background: var(--dsw-alias-state-success-primary)'))
+  assert.ok(fillRule.includes('transition: width'), 'the fill animates between counts')
+  const doneCheck = refined.slice(
+    refined.indexOf('.dct-todo-item[data-status="completed"] .dct-todo-check {'),
+    refined.indexOf('.dct-todo-item[data-status="in_progress"] .dct-todo-check {'),
+  )
+  assert.ok(doneCheck.includes('background: var(--dsw-alias-state-success-primary)'),
+    'completed markers are filled discs')
+  const liveCheck = refined.slice(
+    refined.indexOf('.dct-todo-item[data-status="in_progress"] .dct-todo-check {'),
+    refined.indexOf('@keyframes dct-todo-pulse'),
+  )
+  assert.ok(liveCheck.includes('radial-gradient'), 'the in-progress marker carries a centre dot')
+  assert.ok(liveCheck.includes('animation: dct-todo-pulse'), 'the in-progress marker breathes gently')
+  const doneTextAt = refined.indexOf('.dct-todo-item[data-status="completed"] .dct-todo-text {')
+  const doneText = refined.slice(doneTextAt, refined.indexOf('.dct-todo-item[data-status="in_progress"] .dct-todo-text {'))
+  assert.ok(doneText.includes('text-decoration: line-through'), 'completed steps are struck through')
+  const liveTextAt = refined.indexOf('.dct-todo-item[data-status="in_progress"] .dct-todo-text {')
+  const liveText = refined.slice(liveTextAt, refined.indexOf('@media (prefers-reduced-motion: reduce)', liveTextAt))
+  assert.ok(liveText.includes('color: var(--dsw-alias-label-primary)'), 'the live step reads first')
+  assert.ok(liveText.includes('font-weight: 600'))
+})
+
 test('send_message renders a message envelope with one recipient capsule', function () {
   const tree = render('send_message', settled('send_message', { agent: 'reviewer', message: 'Please review the diff' }, ['message delivered to agent reviewer']))
   assert.ok(flat(tree).includes('发送消息'))

@@ -5,7 +5,7 @@
  *
  *   1. header row: 24px minimum, flex flow, an in-flow spinner in the
  *      chevron's seat while running (the chevron once settled), summary
- *      text + at most one status capsule;
+ *      text, an optional slim progress meter, at most one status capsule;
  *   2. request card: var(--dsw-radius-lg) radius, 8px/12px padding,
  *      --cds-card-surface background, a .5px solid
  *      var(--dsw-alias-border-l2) border, two hover-revealed corner controls
@@ -86,6 +86,7 @@ export function toolCardRules() {
 @media (prefers-reduced-motion: reduce) {
   .dct-tool-spinner svg { animation-duration: 1.6s; }
   .dct-tool-chevron { transition: none; }
+  .dct-tool-progress-fill { transition: none; }
 }
 .dct-tool-title {
   /* THE TOOL NAME ALWAYS SHOWS IN FULL against long summaries, while a very
@@ -136,6 +137,34 @@ export function toolCardRules() {
 .dct-tool-status[data-tone="error"] {
   background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent);
   color: var(--dsw-alias-state-error-primary);
+}
+.dct-tool-progress {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.dct-tool-progress-track {
+  display: block;
+  width: 56px;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 22%, transparent);
+  overflow: hidden;
+}
+.dct-tool-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--dsw-alias-state-success-primary);
+  transition: width 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.dct-tool-progress-label {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
 }
 .dct-tool-body {
   position: relative;
@@ -486,27 +515,50 @@ export function toolCardRules() {
   font-size: 12px;
   line-height: 17px;
 }
-/* Todo: a small plan checklist. */
+/* Todo: a small plan checklist. The marker is a CSS-drawn 14px circle --
+   hollow ring when pending, a ring with a centre dot while in progress, a
+   filled disc with a tick when completed -- so all three share one geometry
+   instead of three unrelated text glyphs at three baselines. The glyph
+   text stays in the DOM (aria-hidden) only to carry the completed tick. */
 .dct-todo-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 .dct-todo-item {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 8px;
 }
 .dct-todo-check {
   flex: none;
-  width: 12px;
-  color: var(--dsw-alias-label-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--dsw-alias-label-tertiary) 55%, transparent);
+  background: transparent;
+  color: transparent;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
 }
 .dct-todo-item[data-status="completed"] .dct-todo-check {
-  color: var(--dsw-alias-state-success-primary);
+  border-color: transparent;
+  background: var(--dsw-alias-state-success-primary);
+  color: var(--dsw-alias-bg-base);
 }
 .dct-todo-item[data-status="in_progress"] .dct-todo-check {
-  color: var(--dsw-alias-state-business-primary, #0073e6);
+  border-color: var(--dsw-alias-state-business-primary, #0073e6);
+  background: radial-gradient(circle, var(--dsw-alias-state-business-primary, #0073e6) 0, var(--dsw-alias-state-business-primary, #0073e6) 2px, transparent 2.5px);
+  animation: dct-todo-pulse 1.6s var(--cds-ease-pulse, cubic-bezier(0.4, 0, 0.2, 1)) infinite;
+}
+@keyframes dct-todo-pulse {
+  50% { opacity: .45; }
 }
 .dct-todo-text {
   white-space: pre-wrap;
@@ -515,6 +567,18 @@ export function toolCardRules() {
   font-family: var(--dsw-font-family, sans-serif) !important;
   font-size: calc(13px + var(--dsh-content-font-delta, 0px));
   line-height: calc(19px + var(--dsh-content-font-delta, 0px));
+}
+.dct-todo-item[data-status="completed"] .dct-todo-text {
+  color: var(--dsw-alias-label-tertiary);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 55%, transparent);
+}
+.dct-todo-item[data-status="in_progress"] .dct-todo-text {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dct-todo-item[data-status="in_progress"] .dct-todo-check { animation: none; }
 }
 `
 }
