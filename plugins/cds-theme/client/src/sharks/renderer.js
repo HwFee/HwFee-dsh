@@ -700,10 +700,11 @@ class AsciiRenderer {
           sharkKind[i] = kindIndex;
           if (centerHit && coverage >= 0.6) {
             sharkFlag[i] = flag;
-            // NO PER-CELL FLICKER. Upstream adds ±0.03 of shade re-hashed at
-            // 6 Hz, which makes a still animal shimmer and reads as the layer
-            // blinking. The shade is the geometry's own value now.
-            sharkShade[i] = clamp(shade, 0, 1);
+            // Upstream's slow per-cell shade flicker (re-hashed at 6 Hz, ±0.03).
+            // Kept so the hide shimmers the way the reference renders instead of
+            // reading as a flat printed block.
+            const flicker = (hash3(c, r, Math.floor(t * 6)) - 0.5) * 0.06;
+            sharkShade[i] = clamp(shade + flicker, 0, 1);
             const sc = c + shadowDc;
             const sr = r + shadowDr;
             if (sc < cols && sr < rows) sharkShadow[sr * cols + sc] = 1;
@@ -773,20 +774,16 @@ class AsciiRenderer {
         glyph = SKIN_RAMP[clamp(Math.floor((1 - shade) * 8.99) + jitter, 0, SKIN_RAMP.length - 1)];
       }
 level *= dim;
-      // The GLYPHS carry the animal; NO CELL BLOCK. Upstream fills every cell
-      // because its background is black and the blocks are the skin. On a light
-      // page the same blocks read as a pixel grid — a light wash per cell and a
-      // character on top is a printed silhouette instead.
-      //
-      // PATCHED: the cell wash and every glyph below use the WHALE colour, not the
-      // page ink. The wash keeps the same low alpha curve, so the block is still a
-      // tint of the water rather than a painted tile.
-      if (this.inkDark) {
-        const cellAlpha = 0.12 + level / 255 * 0.18;
-        ctx.fillStyle = whaleCss(cellAlpha * 0.55);
-        ctx.fillRect(x + 1, y + 1, cw - 1, ch - 1);
-      }
-      const glyphAlpha = this.inkDark ? 0.7 + level / 255 * 0.3 : 0.5 + level / 255 * 0.43;
+      // THE SOLID BODY. Upstream fills every covered cell because its background
+      // is black and the block IS the skin. An earlier build dropped the fill in
+      // the light theme and left only the glyphs, which dissolved the animal into
+      // floating letters on a white page. The fill is painted in both themes now:
+      // a light theme gets a slightly stronger wash so the silhouette still reads,
+      // the dark theme a softer one. Every cell paints in the whale colour.
+      const cellAlpha = this.inkDark ? 0.14 + level / 255 * 0.3 : 0.22 + level / 255 * 0.42;
+      ctx.fillStyle = whaleCss(cellAlpha);
+      ctx.fillRect(x + 1, y + 1, cw - 1, ch - 1);
+      const glyphAlpha = this.inkDark ? 0.75 + level / 255 * 0.25 : 0.88;
       let color;
       // THE EYE AND THE MARK KEEP THE DARKEST END of the ramp so the head still
       // reads as a head; they are the whale colour at full strength rather than

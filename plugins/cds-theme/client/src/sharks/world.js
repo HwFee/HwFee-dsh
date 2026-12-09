@@ -4,82 +4,30 @@
 import { angleDiff, clamp, current, rand, randInt, TAU } from "./math.js";
 import { pickSpecies, SPECIES } from "./species.js";
 const SHARK_NODES = 20;
+const FIELD_EDGE = 6;
 /**
- * PATCHED: a whale swims a closed elliptical LANE of its own.
+ * Whale body length for a field, upstream-scaled.
  *
- * WHY LANES. The previous model steered a head through a field of obstacles and
- * then searched candidate poses until the whole spine was legal. Every failure
- * the user reported came from that search: a rejected step froze an animal for
- * minutes, a "recovery" step translated the whole body, an edge escape let one
- * leave the canvas, and steering terms fought in corners. Lanes remove the
- * search instead of tuning it: the body is DERIVED from the head's position on a
- * fixed curve, so containment, spacing and progress are properties of the
- * geometry rather than of a per-frame solver.
- *
- * WHY HOMOTHETIC ELLIPSES. Each lane is the same ellipse scaled about the same
- * centre, so the normal distance between two neighbouring lanes has a provable
- * floor. Take a point `p` on the outer lane; the tangent line there is at
- * distance `h = 1 / sqrt(cos^2 t / a^2 + sin^2 t / b^2) >= min(a, b)` from the
- * centre, and the inner lane lies entirely in the half-plane `n . x <= k h`.
- * `p` sits on `n . x = h`, so its distance to the inner lane is at least
- * `(1 - k) h >= (1 - k) min(a, b)`. With lanes at scales `s_i`, neighbours are
- * therefore at least `(s_i - s_{i+1}) * min(a, b)` apart — the number this file
- * and its tests assert. Shrinking both radii by a fixed `gap` per lane has no
- * such bound when the aspect ratio is extreme (the flat sides move by less than
- * the ends), which is why the shrink is a single scale factor.
- *
- * WHY THE BODY IS SAMPLED BEHIND THE HEAD. A whale is a chain on the route its
- * nose has just swum. Twenty nodes at fixed ARC-LENGTH offsets behind the head
- * satisfy that by construction: there is no joint solver, nothing is rotated
- * about a centroid, and the tail cannot cut a corner the head did not take.
- * Chords between samples are a fraction of a percent shorter than their arc
- * (an ellipse with `b = 105` and a 5px segment: 0.2%), which is geometry, not a
- * tolerance to hide a constraint.
+ * Upstream (`world.ts` seed): `clamp(minSide * 0.44, 170, 430)`. The host hero is
+ * a narrow portrait column, so the result is also capped by the field width: a
+ * narrow column still gets a readable animal instead of a body wider than the
+ * water it has to turn in.
  */
-/** Required spine-to-spine gap, as a fraction of the two lengths added. */
-const SHARK_CLEARANCE = 0.125;
-/**
- * Extra room between two lanes beyond the required spine clearance.
- *
- * Body width and the chord sagitta (a chord of the outer lane bows toward the
- * inner one) live here. It is a FRACTION of the two lengths added, not a few
- * extra pixels, so the lane spacing stays proportional to the animals: a big
- * resize maps every length and every gap together, and the ratio the tests
- * measure is the same at 320x240 and at 1600x400.
- */
-const LANE_GAP_BODY = 0.1;
-/**
- * Room between the outermost lane and the window edge: glyph reach plus a rest.
- *
- * The body centre line lies ON the lane, so the drawn silhouette extends a
- * little beyond it. This is the allowance the user specified (0.15 body + 12px).
- */
-const LANE_PAD_BODY = 0.15;
-const LANE_PAD_PX = 12;
-/** Arc-length table resolution. ~0.006 rad per segment: chord error under 1e-3 px. */
-const LANE_SEGMENTS = 1024;
-/**
- * The innermost lane never shrinks below this fraction of the outer ellipse.
- *
- * Only reachable with a roster of many large bodies; the normal three-whale
- * layout stops well above it. Below this an ellipse would be too small to hold
- * a body, so the planner shrinks the BODIES instead (`buildLanes` retries).
- */
-const MIN_LANE_SCALE = 0.3;
-/** The innermost ellipse must hold its (shortest) body plus this much follow room. */
-const LANE_BODY_FIT = 1.25;
+function whaleBaseLength(width, height) {
+  const minSide = Math.min(width, height);
+  let base = clamp(minSide * 0.44, 170, 430);
+  const widthCap = Math.max(width * 0.42, 90);
+  if (base > widthCap) base = widthCap;
+  return base;
+}
 /**
  * A resize under this relative change is layout noise and moves nothing.
  *
  * A composer reflowing by one line changes `min(w/sw, h/sh)` by a few pixels;
- * reconstructing the lanes for that made the school jump. Same size must be
+ * rebuilding the whales for that made the school jump. Same size must be
  * bit-identical, one pixel must move nothing, and a real change is mapped once.
  */
 const RESIZE_HYSTERESIS = 0.04;
-/** Cruise speeds: base plus a slow, smooth wobble so no two animals match. */
-const SPEED_WOBBLE = 0.08;
-const SPEED_WOBBLE_RATE = 0.23;
-const FIELD_EDGE = 6;
 const FISH_SEPARATION_K = 420;
 const FISH_ALIGN_K = 1.4;
 const FISH_COHESION_K = 1;
@@ -100,135 +48,6 @@ const DEFAULT_SHARKS = [
   { kind: "classic", size: 0.84 },
   { kind: "classic", size: 0.77 }
 ];
-/**
- * Build one lane: a homothetic ellipse with its own arc-length table.
- *
- * `cum[k]` is the distance along the curve from parameter 0 to `k * stepT`, so
- * an arc position can be found by binary search and the exact ellipse evaluated
- * at the interpolated parameter (the point stays ON the curve; only the
- * parameter-to-distance mapping is interpolated, to O(stepT^2)).
- */
-function makeLane(cx, cy, a, b, scale) {
-  const ra = a * scale;
-  const rb = b * scale;
-  const stepT = TAU / LANE_SEGMENTS;
-  const cum = new Float64Array(LANE_SEGMENTS + 1);
-  let x0 = ra;
-  let y0 = 0;
-  for (let k = 1; k <= LANE_SEGMENTS; k += 1) {
-    const t = k * stepT;
-    const x = ra * Math.cos(t);
-    const y = rb * Math.sin(t);
-    cum[k] = cum[k - 1] + Math.hypot(x - x0, y - y0);
-    x0 = x;
-    y0 = y;
-  }
-  return {
-    cx,
-    cy,
-    a: ra,
-    b: rb,
-    scale,
-    cum,
-    stepT,
-    segments: LANE_SEGMENTS,
-    perimeter: cum[LANE_SEGMENTS]
-  };
-}
-/**
- * Plan the nested lanes for a field and a sorted list of body lengths.
- *
- * `lengths` arrives ascending and the SHORTEST body takes the innermost lane, so
- * the longest animal has the most curve to swim. The gap is chosen from the
- * clearance the two longest neighbours need, and the loop shrinks every body
- * together if the innermost ellipse would be too small to hold one (a roster of
- * many whales); for the shipped three this never triggers.
- */
-function buildLanes(width, height, lengths) {
-  const count = lengths.length;
-  let bodyScale = 1;
-  let plan = null;
-  for (let attempt = 0; attempt < 12; attempt += 1) {
-    const lens = lengths.map((length) => length * bodyScale);
-    const longest = lens[count - 1] || 0;
-    const shortest = lens[0] || 0;
-    const pad = Math.min(
-      FIELD_EDGE + longest * LANE_PAD_BODY + LANE_PAD_PX,
-      Math.min(width, height) * 0.35
-    );
-    const a = Math.max(1, width / 2 - pad);
-    const b = Math.max(1, height / 2 - pad);
-    const minRadius = Math.min(a, b);
-    let gap = 0;
-    if (count > 1) {
-      // The outermost pair is the widest; every inner pair is strictly shorter,
-      // and the same fraction leaves each of them the required clearance plus
-      // the body margin. One number therefore covers the whole lattice.
-      gap = (longest + lens[count - 2]) * (SHARK_CLEARANCE + LANE_GAP_BODY);
-    }
-    // Upper bound on the scale step: the innermost lane must stay usable.
-    const fitStep = count > 1 ? (1 - MIN_LANE_SCALE) / (count - 1) : 1;
-    const step = Math.min(fitStep, gap > 0 ? gap / minRadius : 1);
-    const lanes = [];
-    for (let i = 0; i < count; i += 1) {
-      lanes.push(makeLane(width / 2, height / 2, a, b, 1 - i * step));
-    }
-    plan = { lanes, lengths: lens };
-    const inner = lanes[count - 1];
-    if (count < 2 || inner.perimeter >= shortest * LANE_BODY_FIT) break;
-    bodyScale *= 0.9;
-  }
-  return plan;
-}
-/** Write the lane point at `arc` into `out` (`{x, y}`); arc wraps. */
-function sampleLane(lane, arc, out) {
-  const perimeter = lane.perimeter;
-  let d = arc % perimeter;
-  if (d < 0) d += perimeter;
-  const cum = lane.cum;
-  let lo = 0;
-  let hi = lane.segments;
-  while (lo + 1 < hi) {
-    const mid = (lo + hi) >> 1;
-    if (cum[mid] <= d) lo = mid;
-    else hi = mid;
-  }
-  const span = cum[lo + 1] - cum[lo];
-  const frac = span > 1e-9 ? (d - cum[lo]) / span : 0;
-  const t = (lo + frac) * lane.stepT;
-  out.x = lane.cx + lane.a * Math.cos(t);
-  out.y = lane.cy + lane.b * Math.sin(t);
-  return out;
-}
-/**
- * Re-seat a whale's whole body on its own lane from its arc position.
- *
- * Every node is an arc-length offset behind the head, so the spine IS the route
- * the nose has just swum. `heading` is the nose chord (head to second node): it
- * is where the animal visibly points, and it differs from the instantaneous
- * tangent by half a segment of curvature (`kappa * seg / 2`), which is the only
- * honest reading of "the head faces along the route".
- *
- * `u` is monotone (it is the distance SWUM, never wrapped) and only the sample
- * parameter wraps, so the tail's history is "the head's position `k * seg` of
- * travel ago" without any modular arithmetic on the clock.
- */
-function placeBody(world, sh) {
-  const lane = sh.lane;
-  const perimeter = lane.perimeter;
-  const dir = sh.dir;
-  const seg = sh.segment;
-  const out = world.samplePoint;
-  const nodes = sh.nodes;
-  for (let k = 0; k < SHARK_NODES; k += 1) {
-    sampleLane(lane, dir * sh.u - dir * seg * k, out);
-    nodes[k * 2] = out.x;
-    nodes[k * 2 + 1] = out.y;
-  }
-  const hx = nodes[0] - nodes[2];
-  const hy = nodes[1] - nodes[3];
-  if (hx !== 0 || hy !== 0) sh.heading = Math.atan2(hy, hx);
-}
 class World {
   /** fishCount overrides the area-based population (the sidebar wants a single small school). */
   constructor(sharkSpecs = DEFAULT_SHARKS, fishCount) {
@@ -258,15 +77,9 @@ class World {
   bucketNext = new Int32Array(0);
   lastSpawn = 0;
   tmp = { x: 0, y: 0 };
-  /** Scratch for lane sampling; one allocation per world, never per node. */
-  samplePoint = { x: 0, y: 0 };
-  /** The field size the lanes were planned for (resize hysteresis). */
+  /** The field the whales were last laid out for (resize hysteresis). */
   fieldWidth = 0;
   fieldHeight = 0;
-  waterBounds() {
-    const pad = FIELD_EDGE;
-    return {left: pad, right: this.width - pad, top: pad, bottom: this.height - pad};
-  }
   resize(width, height, cellW, cellH) {
     if (!(width > 0 && height > 0)) return;
     const first = this.width === 0;
@@ -283,15 +96,13 @@ class World {
       this.seed();
       return;
     }
-    // REFIT ONLY WHEN THE FIELD REALLY CHANGED. A composer reflowing by one line
-    // must move nothing; same size is bit-identical. A change of SHAPE counts
-    // even when the min scale does not (1600x400 from 1200x800 keeps the width
-    // while the water gets much shorter).
+    // REFIT ONLY WHEN THE FIELD REALLY CHANGED: a composer reflowing by one line
+    // must move nothing, and the same size must be bit-identical. A change of
+    // SHAPE counts even when the min scale does not.
     const scale = Math.min(width / this.fieldWidth, height / this.fieldHeight);
-    const aspect = (width / height) / (this.fieldWidth / this.fieldHeight);
-    if (Math.abs(scale - 1) > RESIZE_HYSTERESIS
-      || Math.abs(aspect - 1) > RESIZE_HYSTERESIS) {
-      this.relayout(width, height);
+    const aspect = width / height / (this.fieldWidth / this.fieldHeight);
+    if (Math.abs(scale - 1) > RESIZE_HYSTERESIS || Math.abs(aspect - 1) > RESIZE_HYSTERESIS) {
+      this.relayoutSharks(width, height, this.fieldWidth, this.fieldHeight);
       this.fieldWidth = width;
       this.fieldHeight = height;
     }
@@ -302,80 +113,78 @@ class World {
     }
   }
   /**
-   * Re-plan the lanes for a new field, keeping each whale's progress.
+   * Re-derive whale lengths for a new field, upstream-style.
    *
-   * The mapping is proportional: each animal keeps its fraction along its
-   * direction of travel (`u / perimeter`) and its direction, and its length is
-   * re-derived from the new short side (so a smaller window has smaller whales
-   * and the same turning room). Nothing accumulates: returning to a size
-   * reproduces the previous bodies exactly.
+   * Each head keeps its proportional position in the old field, its heading and
+   * its orbit share; the spine is rebuilt straight behind the head at the new
+   * segment length. A resize therefore rescales the animals instead of
+   * teleporting them onto a new circuit. Nothing accumulates: returning to a
+   * size reproduces the previous bodies.
    */
-  relayout(width, height) {
+  relayoutSharks(width, height, oldWidth, oldHeight) {
     const count = this.sharks.length;
-    if (count === 0) return;
-    const baseLength = Math.min(Math.min(width, height) * 0.28, 300);
-    const plan = buildLanes(width, height, this.sharks.map((sh) => baseLength * sh.size));
-    this.sharks.forEach((sh, i) => {
-      // `u` is monotone, so the fraction has to be taken modulo the OLD
-      // perimeter; that keeps the animal where it was along the loop.
-      const frac = sh.lane
-        ? (sh.u % sh.lane.perimeter) / sh.lane.perimeter
-        : (i + 0.5) / count;
-      sh.lane = plan.lanes[count - 1 - i];
-      sh.length = plan.lengths[i];
+    if (count === 0 || !(oldWidth > 0 && oldHeight > 0)) return;
+    const minSide = Math.min(width, height);
+    const oldMinSide = Math.min(oldWidth, oldHeight) || 1;
+    const baseLength = whaleBaseLength(width, height);
+    for (const sh of this.sharks) {
+      const size = typeof sh.size === "number" ? sh.size : sh.depth;
+      sh.length = baseLength * size;
       sh.segment = sh.length / (SHARK_NODES - 1);
-      sh.baseSpeed = 30 + sh.length * 0.04;
-      sh.speed = sh.baseSpeed;
-      sh.u = frac * sh.lane.perimeter;
-      placeBody(this, sh);
-    });
+      if (typeof sh.orbitRadius === "number") sh.orbitRadius *= minSide / oldMinSide;
+      const seg = sh.segment;
+      const hx = sh.nodes[0] / oldWidth * width;
+      const hy = sh.nodes[1] / oldHeight * height;
+      for (let k = 0; k < SHARK_NODES; k += 1) {
+        sh.nodes[k * 2] = hx - Math.cos(sh.heading) * seg * k;
+        sh.nodes[k * 2 + 1] = hy - Math.sin(sh.heading) * seg * k;
+      }
+    }
   }
   seed() {
     const { width: W, height: H } = this;
     const minSide = Math.min(W, H);
-    // A fixed 170px minimum made whales oversized in a narrow view; match the
-    // available water so a cold start has the same room as a resized scene.
-    const baseLength = Math.min(minSide * 0.28, 300);
-    const entries = this.sharkSpecs
-      .map((spec, index) => ({
+    const baseLength = whaleBaseLength(W, H);
+    const sharkCount = this.sharkSpecs.length;
+    this.sharks = [];
+    for (let i = 0; i < sharkCount; i += 1) {
+      const spec = this.sharkSpecs[i];
+      const length = baseLength * spec.size;
+      const orbitRadius = minSide * rand(0.28, 0.4);
+      const a = i / sharkCount * TAU + rand(-0.4, 0.4);
+      const orbitDir = i % 2 === 0 ? 1 : -1;
+      const x = W / 2 + Math.cos(a) * orbitRadius * (W / minSide) * 0.9;
+      const y = H / 2 + Math.sin(a) * orbitRadius;
+      const heading = a + orbitDir * Math.PI / 2;
+      const nodes = new Float32Array(SHARK_NODES * 2);
+      const seg = length / (SHARK_NODES - 1);
+      for (let n = 0; n < SHARK_NODES; n += 1) {
+        nodes[n * 2] = x - Math.cos(heading) * seg * n;
+        nodes[n * 2 + 1] = y - Math.sin(heading) * seg * n;
+      }
+      this.sharks.push({
+        id: i + 1,
         kind: spec.kind,
         size: spec.size,
-        length: baseLength * spec.size,
-        index
-      }))
-      .sort((a, b) => a.length - b.length);
-    const count = entries.length;
-    const plan = buildLanes(W, H, entries.map((entry) => entry.length));
-    // PHASE AND DIRECTION ARE PER ANIMAL, so the group never swims in step.
-    // The lanes are nested and never cross, which is what keeps the bodies
-    // apart; no separation steering is involved.
-    this.sharks = entries.map((entry, i) => {
-      const lane = plan.lanes[count - 1 - i];
-      const dir = i % 2 === 0 ? 1 : -1;
-      const phase = rand(0, TAU);
-      const frac = ((i + 0.5) / count + phase / TAU * 0.18) % 1;
-      const length = plan.lengths[i];
-      const sh = {
-        id: entry.index + 1,
-        kind: entry.kind,
-        size: entry.size,
         length,
-        nodes: new Float32Array(SHARK_NODES * 2),
-        heading: 0,
-        baseSpeed: 30 + length * 0.04,
-        speed: 30 + length * 0.04,
-        /** Spine segment length; equal ARC spacing between the sampled nodes. */
+        nodes,
+        heading,
+        speed: 30,
+        /** Spine segment length; equal spacing between the laid-out nodes. */
         segment: length / (SHARK_NODES - 1),
-        phase,
+        phase: rand(0, TAU),
         turn: 0,
-        depth: entry.size,
-        lane,
-        dir,
-        u: frac * lane.perimeter
-      };
-      placeBody(this, sh);
-      return sh;
-    });
+        hunger: rand(0.25, 0.75),
+        wander: 0,
+        orbitDir,
+        orbitRadius,
+        target: null,
+        retargetAt: 0,
+        depth: spec.size
+      });
+    }
+    // Smaller (farther) whales draw first so the big one swims over them.
+    this.sharks.sort((a, b) => a.length - b.length);
     const total = this.fishCount ?? clamp(Math.round(W * H / 4400), 85, 340);
     this.fish = [];
     while (this.fish.length < total) {
@@ -651,46 +460,179 @@ class World {
       f.y = clamp(f.y + f.vy * dt, -60, H + 60);
     }
   }
-
   /**
-   * Advance every whale along its own lane.
+   * Advance every whale: momentum + wander + hunt-or-patrol steering, a
+   * speed-limited turn, and a follow-the-leader spine.
    *
-   * `u` is the ARC LENGTH travelled and only ever grows; the head is the lane
-   * point at `dir * u`, and each of the twenty nodes is a fixed arc offset
-   * behind it (`placeBody`). Nothing here searches, steers, or repositions: the
-   * per-frame cost is twenty table lookups per animal.
-   *
-   * The speed wobble is smooth (a sine of the simulation clock) and phase-shifted
-   * per animal, so two whales never share a pace. The distance is never
-   * negative, which is the "head always moves forward" invariant, and the
-   * lattice of lanes is what guarantees the bodies never meet.
+   * RESTORED FROM UPSTREAM (`world.ts` stepSharks). An earlier build replaced
+   * this with a fixed homothetic-ellipse "lane": the head advanced by arc length
+   * and the twenty nodes were sampled behind it on the same curve. That was
+   * geometrically bulletproof but read as train cars on a track — no hunting, no
+   * wandering, no turning, and the body slid along a rail instead of swum. This
+   * is the real thing: a whale patrols an orbit, breaks off to pursue prey in
+   * its forward cone when hungry, gives the headline and the other whales room,
+   * and turns back when its snout leaves the frame. The turning circle grows
+   * with speed, each spine joint bends at most 0.16 rad (the body curls into a C,
+   * never folds), and clicks never reach here — `lure()` only splashes the fish.
    */
   stepSharks(dt) {
-    const { sharks, time } = this;
+    const { sharks, width: W, height: H, time } = this;
+    const minSide = Math.min(W, H);
+    const cxW = W / 2;
+    const cyW = H / 2;
     for (const sh of sharks) {
-      const wobble = 1 + SPEED_WOBBLE * Math.sin(time * SPEED_WOBBLE_RATE + sh.phase * 1.3);
-      sh.speed = sh.baseSpeed * wobble;
+      const L = sh.length;
+      const nodes = sh.nodes;
+      const hx = nodes[0];
+      const hy = nodes[1];
+      sh.hunger = Math.min(1, sh.hunger + dt * 0.03);
+      // Momentum.
+      let dx = Math.cos(sh.heading);
+      let dy = Math.sin(sh.heading);
+      // Wander: a slowly drifting offset on a circle ahead of the snout.
+      sh.wander = clamp(sh.wander + (Math.random() - 0.5) * dt * 3.2, -1.1, 1.1);
+      dx += Math.cos(sh.heading + sh.wander) * 0.45;
+      dy += Math.sin(sh.heading + sh.wander) * 0.45;
+      // Hunt.
+      if (time >= sh.retargetAt) {
+        sh.target = this.findPrey(sh);
+        sh.retargetAt = time + 0.45;
+      }
+      const t = sh.target;
+      let hunting = false;
+      let closing = 0;
+      if (t && t.alive && sh.hunger > 0.3) {
+        // Pursuit: aim at where the fish is about to be.
+        const tx = t.x + t.vx * 0.35 - hx;
+        const ty = t.y + t.vy * 0.35 - hy;
+        const d = Math.hypot(tx, ty) || 1;
+        const w = 1.4 + 2.6 * sh.hunger;
+        dx += tx / d * w;
+        dy += ty / d * w;
+        hunting = true;
+        closing = clamp(1 - d / (L * 0.9), 0, 1);
+      } else {
+        // Patrol: a lazy circuit around the headline.
+        const rx = (hx - cxW) / (W / minSide);
+        const ry = hy - cyW;
+        const r = Math.hypot(rx, ry) || 1;
+        const radius = sh.orbitRadius * (1 + 0.15 * Math.sin(time * 0.05 + sh.id));
+        const radial = clamp((radius - r) / radius, -1, 1);
+        dx += ((-ry / r) * sh.orbitDir + rx / r * radial * 0.9) * 0.55;
+        dy += ((rx / r) * sh.orbitDir + ry / r * radial * 0.9) * 0.55;
+      }
+      // Give other whales room.
+      for (const other of sharks) {
+        if (other === sh) continue;
+        for (let k = 0; k < SHARK_NODES; k += 4) {
+          const ox = hx - other.nodes[k * 2];
+          const oy = hy - other.nodes[k * 2 + 1];
+          const d = Math.hypot(ox, oy);
+          const range = (L + other.length) * 0.45;
+          if (d < range && d > 1e-3) {
+            const w = (1 - d / range) * 3;
+            dx += ox / d * w;
+            dy += oy / d * w;
+          }
+        }
+      }
+      // Keep the headline mostly clear: a soft elliptical no-swim zone.
+      const ex = (hx - cxW) / (W * 0.3);
+      const ey = (hy - cyW) / (H * 0.16);
+      const e2 = ex * ex + ey * ey;
+      if (e2 < 1) {
+        const e = Math.sqrt(e2) || 1e-3;
+        const w = (1 - e) * (hunting ? 1 : 2.5);
+        dx += ex / e * w;
+        dy += ey / e * w;
+      }
+      // Turn back once the snout leaves the frame, so bodies dip off-screen now
+      // and then but the whales never wander away for good.
+      const over = Math.max(-hx, hx - W, -hy, hy - H);
+      if (over > -L * 0.05) {
+        const w = clamp((over + L * 0.05) / (L * 0.35), 0, 1) * 3.5;
+        const toX = cxW - hx;
+        const toY = cyW - hy;
+        const d = Math.hypot(toX, toY) || 1;
+        dx += toX / d * w;
+        dy += toY / d * w;
+      }
+      const desired = Math.atan2(dy, dx);
+      // Whales can't pivot on the spot: the turning circle grows with speed.
+      const agility = Math.min(hunting ? 1.7 + closing : 0.8, sh.speed / (L * 0.22));
+      const maxTurn = agility * dt;
+      const turned = clamp(angleDiff(sh.heading, desired), -maxTurn, maxTurn);
+      sh.heading += turned;
+      sh.turn += (turned / Math.max(dt, 1e-6) - sh.turn) * Math.min(1, dt * 3);
+      const cruise = 30 + L * 0.04;
+      const targetSpeed = hunting ? cruise * (1.45 + closing * 1.5) : cruise;
+      sh.speed += (targetSpeed - sh.speed) * Math.min(1, dt * 1.1);
       sh.phase += dt * (2 + sh.speed / 24);
-      // MONOTONE: `u` is the distance travelled and is never wrapped or reduced.
-      // Only `sampleLane` wraps the parameter, so the body's arc offsets stay
-      // valid across a lap and the head's progress is monotone by construction.
-      sh.u += sh.speed * dt;
-      const previous = sh.heading;
-      placeBody(this, sh);
-      const rate = angleDiff(previous, sh.heading) / Math.max(1e-6, dt);
-      sh.turn += (rate - sh.turn) * Math.min(1, dt * 6);
-      const mouthR = sh.length * 0.05 + 8;
-      const mx = sh.nodes[0];
-      const my = sh.nodes[1];
-      for (const f of this.fish) {
-        if (!f.alive) continue;
-        if ((f.x - mx) ** 2 + (f.y - my) ** 2 < mouthR * mouthR) {
-          f.alive = false;
-          f.respawnAt = time + rand(3, 8);
-          this.events.push({ kind: "eat", x: f.x, y: f.y });
+      nodes[0] += Math.cos(sh.heading) * sh.speed * dt;
+      nodes[1] += Math.sin(sh.heading) * sh.speed * dt;
+      // Follow-the-leader spine, with a stiffness limit per joint so the body
+      // bends into a C at most and never folds back on itself.
+      const seg = L / (SHARK_NODES - 1);
+      const maxBend = 0.16;
+      let prevAngle = sh.heading + Math.PI;
+      for (let k = 1; k < SHARK_NODES; k += 1) {
+        const px = nodes[(k - 1) * 2];
+        const py = nodes[(k - 1) * 2 + 1];
+        let angle = Math.atan2(nodes[k * 2 + 1] - py, nodes[k * 2] - px);
+        angle = prevAngle + clamp(angleDiff(prevAngle, angle), -maxBend, maxBend);
+        nodes[k * 2] = px + Math.cos(angle) * seg;
+        nodes[k * 2 + 1] = py + Math.sin(angle) * seg;
+        prevAngle = angle;
+      }
+      // Feed.
+      if (sh.hunger > 0.15) {
+        const mouthR = L * 0.05 + 8;
+        const mx = nodes[0];
+        const my = nodes[1];
+        for (const f of this.fish) {
+          if (!f.alive) continue;
+          if ((f.x - mx) ** 2 + (f.y - my) ** 2 < mouthR * mouthR) {
+            f.alive = false;
+            f.respawnAt = time + rand(3, 8);
+            sh.hunger = Math.max(0, sh.hunger - 0.16);
+            this.events.push({ kind: "eat", x: f.x, y: f.y });
+          }
         }
       }
     }
+  }
+  /**
+   * Pick prey in the whale's forward cone, preferring close fish in sparse
+   * buckets (stragglers) over fish buried in a dense school.
+   */
+  findPrey(sh) {
+    const range = sh.length * 0.9 + 160;
+    const hx = sh.nodes[0];
+    const hy = sh.nodes[1];
+    const fx = Math.cos(sh.heading);
+    const fy = Math.sin(sh.heading);
+    let best = null;
+    let bestScore = Infinity;
+    let currentScore = Infinity;
+    for (const f of this.fish) {
+      if (!f.alive) continue;
+      const dx = f.x - hx;
+      const dy = f.y - hy;
+      const d = Math.hypot(dx, dy);
+      if (d > range || d < 1e-3) continue;
+      const cos = (dx * fx + dy * fy) / d;
+      if (cos < 0.2) continue;
+      const crowd = this.bucketCount[this.bucketOf(f.x, f.y)];
+      const score = d * (1 + (1 - cos) * 0.8) * (1 + crowd * 0.07);
+      if (score < bestScore) {
+        bestScore = score;
+        best = f;
+      }
+      if (f === sh.target) currentScore = score;
+    }
+    // Stick with the current target unless something is clearly better.
+    if (sh.target && currentScore < bestScore * 1.3) return sh.target;
+    return best;
   }
   respawn() {
     const { time, width: W, height: H } = this;

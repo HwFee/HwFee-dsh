@@ -3,10 +3,12 @@
  * `stackedlol/ascii-sharks` simulation and renderer.
  *
  * WHAT IS VENDORED. `client/src/sharks/` is the upstream source (MIT-less — see
- * the note at the bottom) transpiled from TypeScript to ESM. Local patches add
- * shared direction hints, bounded collision avoidance, theme/whale colours and
- * forward-only motion. Geometry, species, fish flocking and glyph ramps retain the
- * upstream implementation; see sharks/README.md for the patch inventory.
+ * the note at the bottom) transpiled from TypeScript to ESM. Local patches only
+ * retheme it: a shared whale colour, a transparent surface with the page ink
+ * inverted for a light page, and a `lure()` that is a splash rather than a
+ * steering impulse. Motion (orbit patrol + prey pursuit + follow-the-leader
+ * spine), species, fish flocking and glyph ramps retain the upstream
+ * implementation; see sharks/README.md for the patch inventory.
  *
  * WHAT THIS FILE IS. The host integration only: where the canvas mounts, when
  * it runs, how a click becomes a lure, and the reduced-motion/teardown rules
@@ -141,9 +143,9 @@ export const HERO_PHASE = 'hero'
 
 /** The roster. Sizes are fractions of the renderer's base length. */
 export const SHARK_SPECS = [
-  { kind: 'classic', size: 0.9 },
-  { kind: 'hammerhead', size: 0.8 },
-  { kind: 'mako', size: 0.7 },
+  { kind: 'classic', size: 1 },
+  { kind: 'hammerhead', size: 0.85 },
+  { kind: 'mako', size: 0.75 },
 ]
 
 /**
@@ -626,7 +628,7 @@ export function createHeroOcean(options) {
   function attachLayer(target) {
     const node = doc.createElement('canvas')
     node.setAttribute(OCEAN_ATTR, '')
-    node.setAttribute('data-cds-ocean-motion', 'head-trail-v1')
+    node.setAttribute('data-cds-ocean-motion', 'free-swim-v2')
     node.setAttribute('aria-hidden', 'true')
     target.insertBefore(node, target.firstChild)
     return node

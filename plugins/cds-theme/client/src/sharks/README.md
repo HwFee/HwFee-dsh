@@ -14,8 +14,8 @@ where marked `PATCHED`:
 |---|---|
 | `math.js` | none |
 | `species.js` | none |
-| `world.js` | `lure()` is water disturbance only (a splash and a click record); each whale swims a closed, homothetic elliptical lane of its own, the head advancing by arc length at a per-animal smooth speed and the twenty body nodes sampled at fixed arc offsets behind it; lanes are planned only on the first sizing and on a real field change; narrow and extreme-aspect scenes scale bodies and lane spacing together so the innermost lane can still turn |
-| `renderer.js` | transparent surface instead of an opaque black ocean; theme ink inverted for a light page; explicit per-frame clear (upstream relied on the opaque background); owner document injectable for tests; shared whale ink; clicks add no ring or arrow |
+| `world.js` | `lure()` is water disturbance only (a splash and a click record); motion is upstream (orbit patrol + prey pursuit + follow-the-leader spine, speed-limited turns, click-isolated); body length is upstream-scaled `clamp(minSide*0.44,170,430)` with an extra width cap for the narrow hero column, and `relayoutSharks()` rescales the animals on a real field change |
+| `renderer.js` | transparent surface instead of an opaque black ocean; theme ink inverted for a light page; explicit per-frame clear (upstream relied on the opaque background); owner document injectable for tests; shared whale ink; solid body fill in BOTH themes (the light theme keeps the cell block instead of dissolving into glyphs); clicks add no ring or arrow |
 
 Everything else — the species table, the boid flocking, the shark spine and
 fin geometry, the wake field, the glyph ramps and the cell rasteriser — is
