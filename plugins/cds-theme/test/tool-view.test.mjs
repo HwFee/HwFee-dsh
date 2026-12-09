@@ -383,7 +383,7 @@ test('request labels are uppercase: PATTERN, PATH, INCLUDE, TO, QUERY and URL al
   assert.deepEqual(labelTexts(fetchTree, 'dct-request-label'), ['URL'])
 })
 
-test('grep renders grouped hits with file line numbers and a match count', function () {
+test('grep renders grouped hits with file line numbers and no match-count capsule', function () {
   const block = settled('grep', { pattern: 'needle', path: 'src' }, ['src/a.ts:2:needle'], {
     meta: {
       shape: 'matches',
@@ -393,7 +393,9 @@ test('grep renders grouped hits with file line numbers and a match count', funct
     },
   })
   const tree = render('grep', block)
-  assert.ok(flat(tree).includes('1 处命中'))
+  assert.equal(findAll(tree, hasProp(TOOL_STATUS_ATTR)).length, 0,
+    'no status capsule of any kind sits on the search header line')
+  assert.ok(!flat(tree).includes('1 处命中'), 'the match total is not spelled out anywhere')
   assert.ok(flat(tree).includes('src/a.ts'))
   assert.ok(flat(tree).includes('const needle = 1'))
   assert.equal(findAll(tree, function (node) {
@@ -401,7 +403,14 @@ test('grep renders grouped hits with file line numbers and a match count', funct
   }).length, 1)
 
   const enTree = render('grep', block, { t: makeT(undefined) })
-  assert.ok(flat(enTree).includes('1 match') && !flat(enTree).includes('1 matches'))
+  assert.equal(findAll(enTree, hasProp(TOOL_STATUS_ATTR)).length, 0)
+  assert.ok(!flat(enTree).includes('1 match'), 'no `1 match` lozenge in English either')
+
+  const globTree = render('glob', settled('glob', { pattern: '**/*.ts' }, ['src/a.ts'], {
+    meta: { shape: 'paths', paths: ['src/a.ts'], truncated: false, total: 1 },
+  }))
+  assert.equal(findAll(globTree, hasProp(TOOL_STATUS_ATTR)).length, 0,
+    'glob shares the search view, so its header line is capsule-free too')
 })
 
 test('todo_write hides the redundant ack line on success and keeps error output', function () {

@@ -7235,8 +7235,6 @@ window.__ModuleLoader__.load({
       "tool.search.pattern": "PATTERN",
       "tool.search.path": "PATH",
       "tool.search.include": "INCLUDE",
-      "tool.search.count": "{count} matches",
-      "tool.search.countOne": "{count} match",
       "tool.search.none": "No matches",
       "tool.sendMessage": "Send message",
       "tool.message.to": "TO",
@@ -7325,8 +7323,6 @@ window.__ModuleLoader__.load({
       "tool.search.pattern": "\u6A21\u5F0F",
       "tool.search.path": "\u8DEF\u5F84",
       "tool.search.include": "\u5305\u542B",
-      "tool.search.count": "{count} \u5904\u547D\u4E2D",
-      "tool.search.countOne": "{count} \u5904\u547D\u4E2D",
       "tool.search.none": "\u6CA1\u6709\u547D\u4E2D",
       "tool.sendMessage": "\u53D1\u9001\u6D88\u606F",
       "tool.message.to": "\u6536\u4EF6\u4EBA",
@@ -11222,8 +11218,6 @@ window.__ModuleLoader__.load({
         const include = argText(block, "include") ?? "";
         const state = toolState(block);
         const meta = searchMeta(block);
-        const total = meta === null ? null : meta.total;
-        const status = total === null ? "" : total === 1 ? t("tool.search.countOne", { count: 1 }) : t("tool.search.count", { count: total });
         const title = toolName === "grep" ? t("tool.grep") : t("tool.glob");
         const summary = [pattern, path].filter(Boolean).join(" \xB7 ");
         const request = h(
@@ -11274,8 +11268,6 @@ window.__ModuleLoader__.load({
           expanded: disclosure.expanded === true,
           toggle: disclosure.toggle,
           expandable: pattern !== "" || output !== null,
-          status,
-          statusTone: "neutral",
           request,
           copyText: pattern,
           output,

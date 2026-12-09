@@ -168,9 +168,9 @@ export function createToolViewEntries({ React }) {
     const include = argText(block, 'include') ?? ''
     const state = toolState(block)
     const meta = searchMeta(block)
-    const total = meta === null ? null : meta.total
-    const status = total === null ? ''
-      : total === 1 ? t('tool.search.countOne', { count: 1 }) : t('tool.search.count', { count: total })
+    // No match-count capsule on the header line: the grouped hits below
+    // carry the result, and a `84 matches` lozenge only squats against the
+    // title (the same reasoning that retired the todo `2/4 done` capsule).
     const title = toolName === 'grep' ? t('tool.grep') : t('tool.glob')
     const summary = [pattern, path].filter(Boolean).join(' · ')
     const request = h('div', { className: 'dct-search-request' },
@@ -213,8 +213,6 @@ export function createToolViewEntries({ React }) {
       expanded: disclosure.expanded === true,
       toggle: disclosure.toggle,
       expandable: pattern !== '' || output !== null,
-      status,
-      statusTone: 'neutral',
       request,
       copyText: pattern,
       output,
