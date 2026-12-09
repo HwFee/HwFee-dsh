@@ -8,8 +8,7 @@
  *
  *   1. a plain header row: while running, an in-flow spinner sits in the
  *      chevron's seat instead of the chevron; once settled the chevron
- *      returns. Then one summary sentence, an optional slim progress meter,
- *      and at most one status capsule;
+ *      returns. Then one summary sentence and at most one status capsule;
  *   2. a small rounded request card holding the command / pattern / envelope;
  *   3. the result as bare text on the conversation canvas — no label, no frame,
  *      no divider.
@@ -28,7 +27,6 @@
  *                                             in the chevron's seat
  *       span[data-cds-tool-title]
  *       span[data-cds-tool-summary]           optional
- *       span.dct-tool-progress                optional (todo counts)
  *       span[data-cds-tool-status]            at most one
  *     div[data-cds-tool-body]
  *       div[data-cds-tool-request]            optional
@@ -226,34 +224,6 @@ export function createToolCard({ React }) {
   }
 
   /**
-   * A slim inline progress meter for the header: a 56px track whose fill is
-   * the completed fraction, plus a tabular count (`2/4`) beside it. It
-   * replaces a text capsule (`2/4 done`) for counts, which read as a heavy
-   * grey lozenge glued to the title; the meter stays in the header rhythm,
-   * remains visible while the card is folded, and scales to any total.
-   *
-   * @param {object} props
-   * @param {number} props.ratio completed fraction, clamped to 0..1
-   * @param {string} [props.label] visible count text, also the value text
-   * @returns {object} the meter
-   */
-  function ProgressMeter({ ratio, label }) {
-    const raw = typeof ratio === 'number' && Number.isFinite(ratio) ? ratio : 0
-    const percent = Math.round(Math.min(1, Math.max(0, raw)) * 100)
-    const hasLabel = typeof label === 'string' && label !== ''
-    return h('span', { className: 'dct-tool-progress' },
-      h('span', {
-        className: 'dct-tool-progress-track',
-        role: 'progressbar',
-        'aria-valuemin': 0,
-        'aria-valuemax': 100,
-        'aria-valuenow': percent,
-        'aria-valuetext': hasLabel ? label : undefined,
-      }, h('span', { className: 'dct-tool-progress-fill', style: { width: percent + '%' } })),
-      hasLabel ? h('span', { className: 'dct-tool-progress-label' }, label) : null)
-  }
-
-  /**
    * The full tool card.
    *
    * @param {object} props
@@ -266,7 +236,6 @@ export function createToolCard({ React }) {
    * @param {boolean} props.expandable whether the head is interactive
    * @param {string} [props.status] status-capsule text
    * @param {string} [props.statusTone] status capsule tone
-   * @param {object} [props.progress] inline header meter `{ ratio, label }`
    * @param {object|null} [props.request] request-card content
    * @param {string} [props.copyText] request text for the copy control
    * @param {string|object|null} [props.output] bare output; a string longer
@@ -382,9 +351,6 @@ export function createToolCard({ React }) {
     typeof props.summary === 'string' && props.summary !== ''
       ? h('span', { className: 'dct-tool-summary' }, props.summary)
       : null,
-    typeof props.progress === 'object' && props.progress !== null
-      ? h(ProgressMeter, { key: 'progress', ratio: props.progress.ratio, label: props.progress.label })
-      : null,
     typeof props.status === 'string' && props.status !== ''
       ? h(StatusPill, { label: props.status, tone: props.statusTone })
       : null),
@@ -411,5 +377,5 @@ export function createToolCard({ React }) {
       : null)
   }
 
-  return { ToolCard, CopyButton, InspectButton, StatusPill, ProgressMeter, RunningSpinner }
+  return { ToolCard, CopyButton, InspectButton, StatusPill, RunningSpinner }
 }

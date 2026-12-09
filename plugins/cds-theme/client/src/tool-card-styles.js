@@ -5,7 +5,7 @@
  *
  *   1. header row: 24px minimum, flex flow, an in-flow spinner in the
  *      chevron's seat while running (the chevron once settled), summary
- *      text, an optional slim progress meter, at most one status capsule;
+ *      text + at most one status capsule;
  *   2. request card: var(--dsw-radius-lg) radius, 8px/12px padding,
  *      --cds-card-surface background, a .5px solid
  *      var(--dsw-alias-border-l2) border, two hover-revealed corner controls
@@ -86,7 +86,6 @@ export function toolCardRules() {
 @media (prefers-reduced-motion: reduce) {
   .dct-tool-spinner svg { animation-duration: 1.6s; }
   .dct-tool-chevron { transition: none; }
-  .dct-tool-progress-fill { transition: none; }
 }
 .dct-tool-title {
   /* THE TOOL NAME ALWAYS SHOWS IN FULL against long summaries, while a very
@@ -137,34 +136,6 @@ export function toolCardRules() {
 .dct-tool-status[data-tone="error"] {
   background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent);
   color: var(--dsw-alias-state-error-primary);
-}
-.dct-tool-progress {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-}
-.dct-tool-progress-track {
-  display: block;
-  width: 56px;
-  height: 4px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 22%, transparent);
-  overflow: hidden;
-}
-.dct-tool-progress-fill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--dsw-alias-state-success-primary);
-  transition: width 240ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-.dct-tool-progress-label {
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 11px;
-  line-height: 18px;
-  font-variant-numeric: tabular-nums;
 }
 .dct-tool-body {
   position: relative;
@@ -441,8 +412,19 @@ export function toolCardRules() {
 .dct-path-button:hover {
   color: var(--dsw-alias-label-secondary);
 }
-/* Search output: grouped hits on the bare surface. */
-.dct-search-output,
+/* Search output: grouped hits on the bare surface. The hits ride the card's
+   own text rhythm (13px + the content delta, 19px line) instead of the
+   respond container's fixed 12px code-small: grouped grep lines sat a notch
+   tighter than the Read/Think lines around them, and the mismatch grew with
+   the reader's font delta because the code-small size never scales. Family
+   stays the respond code face; only size and leading move. */
+.dct-search-output {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: calc(13px + var(--dsh-content-font-delta, 0px));
+  line-height: calc(19px + var(--dsh-content-font-delta, 0px));
+}
 .dct-web-output {
   display: flex;
   flex-direction: column;

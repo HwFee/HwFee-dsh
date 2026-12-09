@@ -4571,7 +4571,6 @@ window.__ModuleLoader__.load({
     @media (prefers-reduced-motion: reduce) {
       .dct-tool-spinner svg { animation-duration: 1.6s; }
       .dct-tool-chevron { transition: none; }
-      .dct-tool-progress-fill { transition: none; }
     }
     .dct-tool-title {
       /* THE TOOL NAME ALWAYS SHOWS IN FULL against long summaries, while a very
@@ -4622,34 +4621,6 @@ window.__ModuleLoader__.load({
     .dct-tool-status[data-tone="error"] {
       background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent);
       color: var(--dsw-alias-state-error-primary);
-    }
-    .dct-tool-progress {
-      flex: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
-    }
-    .dct-tool-progress-track {
-      display: block;
-      width: 56px;
-      height: 4px;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 22%, transparent);
-      overflow: hidden;
-    }
-    .dct-tool-progress-fill {
-      display: block;
-      height: 100%;
-      border-radius: inherit;
-      background: var(--dsw-alias-state-success-primary);
-      transition: width 240ms cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .dct-tool-progress-label {
-      color: var(--dsw-alias-label-tertiary);
-      font-size: 11px;
-      line-height: 18px;
-      font-variant-numeric: tabular-nums;
     }
     .dct-tool-body {
       position: relative;
@@ -4926,8 +4897,19 @@ window.__ModuleLoader__.load({
     .dct-path-button:hover {
       color: var(--dsw-alias-label-secondary);
     }
-    /* Search output: grouped hits on the bare surface. */
-    .dct-search-output,
+    /* Search output: grouped hits on the bare surface. The hits ride the card's
+       own text rhythm (13px + the content delta, 19px line) instead of the
+       respond container's fixed 12px code-small: grouped grep lines sat a notch
+       tighter than the Read/Think lines around them, and the mismatch grew with
+       the reader's font delta because the code-small size never scales. Family
+       stays the respond code face; only size and leading move. */
+    .dct-search-output {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: calc(13px + var(--dsh-content-font-delta, 0px));
+      line-height: calc(19px + var(--dsh-content-font-delta, 0px));
+    }
     .dct-web-output {
       display: flex;
       flex-direction: column;
@@ -10710,24 +10692,6 @@ window.__ModuleLoader__.load({
           className: "dct-tool-status"
         }, label);
       }
-      function ProgressMeter({ ratio, label }) {
-        const raw = typeof ratio === "number" && Number.isFinite(ratio) ? ratio : 0;
-        const percent2 = Math.round(Math.min(1, Math.max(0, raw)) * 100);
-        const hasLabel = typeof label === "string" && label !== "";
-        return h(
-          "span",
-          { className: "dct-tool-progress" },
-          h("span", {
-            className: "dct-tool-progress-track",
-            role: "progressbar",
-            "aria-valuemin": 0,
-            "aria-valuemax": 100,
-            "aria-valuenow": percent2,
-            "aria-valuetext": hasLabel ? label : void 0
-          }, h("span", { className: "dct-tool-progress-fill", style: { width: percent2 + "%" } })),
-          hasLabel ? h("span", { className: "dct-tool-progress-label" }, label) : null
-        );
-      }
       function ToolCard(props) {
         const [outputOpen, setOutputOpen] = React2.useState(false);
         const state = typeof props.state === "string" ? props.state : "ok";
@@ -10818,7 +10782,6 @@ window.__ModuleLoader__.load({
             ),
             h("span", { className: "dct-tool-title" }, props.title),
             typeof props.summary === "string" && props.summary !== "" ? h("span", { className: "dct-tool-summary" }, props.summary) : null,
-            typeof props.progress === "object" && props.progress !== null ? h(ProgressMeter, { key: "progress", ratio: props.progress.ratio, label: props.progress.label }) : null,
             typeof props.status === "string" && props.status !== "" ? h(StatusPill, { label: props.status, tone: props.statusTone }) : null
           ),
           expanded && (request !== null || output !== null || note !== null || bodyActions !== null) ? h(
@@ -10837,7 +10800,7 @@ window.__ModuleLoader__.load({
           ) : null
         );
       }
-      return { ToolCard, CopyButton, InspectButton, StatusPill, ProgressMeter, RunningSpinner };
+      return { ToolCard, CopyButton, InspectButton, StatusPill, RunningSpinner };
     }
 
     // client/src/tool-model.js
@@ -11417,9 +11380,6 @@ window.__ModuleLoader__.load({
         const disclosure = props.useDisclosure();
         const state = toolState(block);
         const items = todoItems(block);
-        const done = items === null ? 0 : items.filter((item) => item.status === "completed").length;
-        const total = items === null ? 0 : items.length;
-        const progress = total === 0 ? void 0 : { ratio: done / total, label: done + "/" + total };
         const request = items === null ? null : h("div", { className: "dct-todo-list" }, items.map(function(item, index) {
           return h(
             "div",
@@ -11452,7 +11412,6 @@ window.__ModuleLoader__.load({
           expanded: disclosure.expanded === true,
           toggle: disclosure.toggle,
           expandable: request !== null || output !== null,
-          progress,
           request,
           copyText: items === null ? "" : items.map((item) => item.content).join("\n"),
           output,

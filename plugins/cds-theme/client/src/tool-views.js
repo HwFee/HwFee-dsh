@@ -371,12 +371,10 @@ export function createToolViewEntries({ React }) {
     const disclosure = props.useDisclosure()
     const state = toolState(block)
     const items = todoItems(block)
-    const done = items === null ? 0 : items.filter(item => item.status === 'completed').length
-    const total = items === null ? 0 : items.length
-    // Counts ride the header's slim progress meter (track + `2/4`), not a
-    // `2/4 done` capsule: the capsule's grey lozenge sat abruptly against
-    // the title, while the meter keeps the header rhythm folded or open.
-    const progress = total === 0 ? undefined : { ratio: done / total, label: done + '/' + total }
+    // Nothing rides the header line for todos -- no done capsule and no
+    // progress meter/count either. The checklist below carries the state
+    // (filled ticked discs, a live ring, hollow rings), which reads better
+    // than any lozenge or track glued to the title.
     // The marker rings/dot are CSS geometry on `.dct-todo-check`; a completed
     // step additionally carries a real stroked tick (the Lucide `check` path,
     // round caps/joins, `currentColor`), flex-centred in the disc. A text
@@ -412,7 +410,6 @@ export function createToolViewEntries({ React }) {
       expanded: disclosure.expanded === true,
       toggle: disclosure.toggle,
       expandable: request !== null || output !== null,
-      progress,
       request,
       copyText: items === null ? '' : items.map(item => item.content).join('\n'),
       output,
