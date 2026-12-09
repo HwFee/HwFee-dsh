@@ -470,6 +470,26 @@ test('the tool-card rules follow the refine switch and are absent when disabled'
   assert.ok(!plain.includes('[data-tool="bash"] [data-terminal]'), 'the 18px terminal fix belongs to the component half')
 })
 
+test('the request card uses the unified card surface, border and radius', function () {
+  const refined = buildCssFor(sanitize({}))
+  const requestStart = refined.indexOf('.dct-tool-request {')
+  assert.ok(requestStart >= 0, 'the request card rule exists')
+  const requestRule = refined.slice(
+    requestStart,
+    refined.indexOf('.dct-tool-request[data-inspect]', requestStart),
+  )
+  assert.ok(requestRule.includes('border: .5px solid var(--dsw-alias-border-l2);'),
+    'the request card uses the unified .5px border directly')
+  assert.ok(requestRule.includes('border-radius: var(--dsw-radius-lg);'),
+    'the request card uses the unified large radius token directly')
+  assert.ok(requestRule.includes('background: var(--cds-card-surface,'),
+    'the request card uses the unified card surface directly')
+  assert.ok(!requestRule.includes('color-mix'),
+    'the request card no longer mixes the card surface with the label colour')
+  assert.ok(!refined.includes('.dct-tool-request::after'),
+    'the double inset hairline ::after must not stack under the .5px border')
+})
+
 test('the native read card gets four-sided breathing room (no owned read view)', function () {
   const refined = buildCssFor(sanitize({}))
   assert.ok(refined.includes('[data-conversation-content] [data-slot="tool.call.toolview"] [class*="_bodyWrap"] > [data-read]'))

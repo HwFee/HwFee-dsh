@@ -4632,9 +4632,9 @@ window.__ModuleLoader__.load({
       flex-direction: column;
       gap: 3px;
       padding: 8px 12px;
-      border: 0;
-      border-radius: 8px;
-      background: color-mix(in srgb, var(--cds-card-surface, var(--dsw-alias-markdown-code-block, var(--dsw-alias-bg-base))) 97%, var(--dsw-alias-label-primary, #1f1f1f));
+      border: .5px solid var(--dsw-alias-border-l2);
+      border-radius: var(--dsw-radius-lg);
+      background: var(--cds-card-surface, var(--dsw-alias-markdown-code-block, var(--dsw-alias-bg-base)));
       color: var(--dsw-alias-label-primary);
       font: var(--dsw-font-markdown-code-block-small, 12px/1.6 var(--ds-font-family-code));
       font-family: var(--ds-font-family-code) !important;
@@ -4642,16 +4642,6 @@ window.__ModuleLoader__.load({
       overflow-wrap: anywhere;
       max-height: none;
       overflow: visible;
-    }
-    .dct-tool-request::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      pointer-events: none;
-      box-shadow:
-        inset 0 0 0 1px var(--dsw-alias-border-l2),
-        inset 0 0 0 1px var(--cds-card-surface, var(--dsw-alias-bg-base));
     }
     .dct-tool-request[data-inspect] > *:not(.dct-tool-actions),
     .dct-tool-request[data-copy] > *:not(.dct-tool-actions) {
