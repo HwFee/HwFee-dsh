@@ -315,6 +315,38 @@ test('while running or preparing the spinner replaces the chevron; once settled 
   assert.equal(chevrons(failed).length, 1, 'a failed (settled) card shows the chevron, not the spinner')
 })
 
+test('the spinner is a round-capped SVG arc rotating once a second, not a bordered box', function () {
+  const running = render('bash', started('bash', { command: 'sleep 2', description: 'Waiting' }))
+  const spinner = findAll(running, hasProp('data-cds-tool-spinner'))[0]
+  const glyphs = findAll(spinner, function (node) { return node.type === 'svg' })
+  assert.equal(glyphs.length, 1, 'the spinner glyph is one inline SVG')
+  assert.equal(glyphs[0].props.viewBox, '0 0 24 24')
+  assert.equal(glyphs[0].props.stroke, 'currentColor', 'the arc follows the header colour')
+  assert.equal(glyphs[0].props.strokeLinecap, 'round', 'the arc ends are round-capped')
+  const arcs = findAll(spinner, function (node) { return node.type === 'path' })
+  assert.equal(arcs.length, 1, 'the glyph is a single circular arc path')
+  assert.equal(arcs[0].props.d, 'M21 12a9 9 0 1 1-6.219-8.56',
+    'the loader-circle arc geometry stays a true circle at 14px')
+
+  const refined = buildCssFor(sanitize({}))
+  const spinnerRules = refined.slice(
+    refined.indexOf('.dct-tool-spinner {'),
+    refined.indexOf('@keyframes dct-tool-spin'),
+  )
+  assert.ok(spinnerRules.includes('animation: dct-tool-spin 1s linear infinite;'),
+    'the arc rotates at the standard one-second linear cadence')
+  assert.ok(!spinnerRules.includes('border:'),
+    'no bordered-box ring: four mitered border segments read as a polygon at this size')
+  assert.ok(!spinnerRules.includes('border-radius: 50%'))
+  const keyframes = refined.slice(
+    refined.indexOf('@keyframes dct-tool-spin'),
+    refined.indexOf('@media (prefers-reduced-motion: reduce)', refined.indexOf('@keyframes dct-tool-spin')),
+  )
+  assert.ok(keyframes.includes('rotate(360deg)'), 'each turn is a full rotation')
+  assert.ok(refined.includes('.dct-tool-spinner svg { animation-duration: 1.6s; }'),
+    'reduced motion slows the arc instead of spinning it at full speed')
+})
+
 test('request labels are uppercase: PATTERN, PATH, INCLUDE, TO, QUERY and URL alike', function () {
   const refined = buildCssFor(sanitize({}))
   const fieldRule = refined.slice(

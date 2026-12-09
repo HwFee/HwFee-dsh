@@ -184,10 +184,27 @@ export function createToolCard({ React }) {
    * is not rendered at all until the call settles, instead of the two icons
    * sitting side by side.
    *
+   * The glyph is a true SVG arc (the Lucide `loader-circle` geometry: one
+   * circular path with round caps, `stroke="currentColor"`), rotated by the
+   * stylesheet. A bordered-box ring is four straight border segments mitered
+   * at the corners, which at this 14px size rasterises as a faceted polygon
+   * instead of a circle; the arc path stays round at any size and the
+   * header colour still drives it through `currentColor`.
+   *
    * @returns {object} the spinner span
    */
   function RunningSpinner() {
-    return h('span', { 'data-cds-tool-spinner': '', className: 'dct-tool-spinner', 'aria-hidden': 'true' })
+    return h('span', { 'data-cds-tool-spinner': '', className: 'dct-tool-spinner', 'aria-hidden': 'true' },
+      h('svg', {
+        width: 14,
+        height: 14,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 2.5,
+        strokeLinecap: 'round',
+        'aria-hidden': 'true',
+      }, h('path', { d: 'M21 12a9 9 0 1 1-6.219-8.56' })))
   }
 
   /**

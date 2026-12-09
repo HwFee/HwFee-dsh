@@ -4552,20 +4552,24 @@ window.__ModuleLoader__.load({
       transform: none;
     }
     .dct-tool-spinner {
+      display: inline-flex;
       flex: none;
-      box-sizing: border-box;
-      width: 12px;
-      height: 12px;
-      border: 1.5px solid color-mix(in srgb, currentColor 30%, transparent);
-      border-top-color: currentColor;
-      border-radius: 50%;
-      animation: dct-tool-spin 0.7s linear infinite;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+    }
+    .dct-tool-spinner svg {
+      display: block;
+      width: 14px;
+      height: 14px;
+      animation: dct-tool-spin 1s linear infinite;
     }
     @keyframes dct-tool-spin {
       to { transform: rotate(360deg); }
     }
     @media (prefers-reduced-motion: reduce) {
-      .dct-tool-spinner { animation-duration: 1.6s; }
+      .dct-tool-spinner svg { animation-duration: 1.6s; }
       .dct-tool-chevron { transition: none; }
     }
     .dct-tool-title {
@@ -10626,7 +10630,20 @@ window.__ModuleLoader__.load({
         })));
       }
       function RunningSpinner() {
-        return h("span", { "data-cds-tool-spinner": "", className: "dct-tool-spinner", "aria-hidden": "true" });
+        return h(
+          "span",
+          { "data-cds-tool-spinner": "", className: "dct-tool-spinner", "aria-hidden": "true" },
+          h("svg", {
+            width: 14,
+            height: 14,
+            viewBox: "0 0 24 24",
+            fill: "none",
+            stroke: "currentColor",
+            strokeWidth: 2.5,
+            strokeLinecap: "round",
+            "aria-hidden": "true"
+          }, h("path", { d: "M21 12a9 9 0 1 1-6.219-8.56" }))
+        );
       }
       function StatusPill({ label, tone }) {
         return h("span", {
