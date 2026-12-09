@@ -18,7 +18,7 @@ import { readFileSync } from 'node:fs'
 import { createStyles, buildCssFor, fontSheet } from '../client/src/styles.js'
 import { sanitize } from '../client/src/constants.js'
 import { STYLE_ID, FONT_STYLE_ID } from '../client/src/constants.js'
-import { CJK_FACES, FONT_FACES, fontCss } from '../client/src/fonts.js'
+import { CJK_FACES, FONT_FACES, OCEAN_FACES, fontCss } from '../client/src/fonts.js'
 
 // ------------------------------------------------------------- fake DOM
 
@@ -128,7 +128,7 @@ test('the font sheet is static, cached and separate from the rules', function ()
   ].join('\n'), 'the cached block must equal the previous fontRules() output')
   // Six Anthropic faces + two shifted CJK fallbacks. Derived from the
   // declaration lists so adding a face does not need a second edit here.
-  assert.equal((sheet.match(/@font-face/g) || []).length, FONT_FACES.length + CJK_FACES.length)
+  assert.equal((sheet.match(/@font-face/g) || []).length, FONT_FACES.length + CJK_FACES.length + OCEAN_FACES.length)
   // And it is the block `buildCssFor` embeds, unchanged.
   const full = buildCssFor(sanitize({}))
   assert.ok(full.indexOf(sheet) > 0, 'buildCssFor still contains the font block')
@@ -148,7 +148,7 @@ test('apply writes the font tag once and only rewrites the rules tag', function 
     assert.equal(fontTag.id, STYLE_ID + '/fonts')
     assert.equal(fontTag.textContent, fontSheet(), 'fonts tag carries the static sheet')
     assert.equal((fontTag.textContent.match(/@font-face/g) || []).length,
-    FONT_FACES.length + CJK_FACES.length)
+    FONT_FACES.length + CJK_FACES.length + OCEAN_FACES.length)
     assert.ok(!rulesTag.textContent.includes('@font-face'),
       'the rules tag must not contain any @font-face block')
     assert.equal(fontTag.writes, 1, 'font tag written once')

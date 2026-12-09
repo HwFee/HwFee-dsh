@@ -348,6 +348,12 @@ export function createToolCard({ React }) {
           strokeWidth: 1,
         }, h('path', { d: 'M4 6l4 4 4-4', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' }))),
     h('span', { className: 'dct-tool-title' }, props.title),
+    // The host's native rows separate title and summary with a middot
+    // (`Read · <path>`); owned rows carry the same separator so the summary
+    // starts in the same column whichever family drew the row.
+    typeof props.summary === 'string' && props.summary !== ''
+      ? h('span', { key: 'sep', className: 'dct-tool-sep', 'aria-hidden': 'true' }, '·')
+      : null,
     typeof props.summary === 'string' && props.summary !== ''
       ? h('span', { className: 'dct-tool-summary' }, props.summary)
       : null,

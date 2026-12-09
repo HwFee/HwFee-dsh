@@ -14,9 +14,12 @@ const DOT_RGB = [
 ];
 const DOT_BASE_ALPHA = [1, 1, 1, 1, 1];
 const WAKE = DOT_RGB.length - 1;
-// PATCHED: the upstream accent palette is unused. Every whale cell is the one
-// colour the whale-colour row names, so a per-cell accent pick would paint hues
-// the setting never offered.
+// RESTORED: the upstream accent palette. A few cells per frame re-roll to one
+// of these hues (and a few to a sparkle), which is what makes the hide shimmer
+// instead of reading as flat print. The whale-colour setting now blends the
+// per-species tint toward its own hue (see drawSharks) rather than replacing
+// this palette outright.
+const ACCENTS = ["#e0892c", "#e03a32", "#b44ae0", "#33c8cc", "#3cb54a", "#3150e8", "#d9c14a"];
 const SKIN_RAMP = ":;t%SX8#@";
 const FIN_GLYPHS = "%;tS:";
 const RIDGE_GLYPHS = "@8%";
@@ -301,7 +304,12 @@ class AsciiRenderer {
     this.dotStyles = [];
     const scale = this.inkDark ? 1 : 0.85;
     for (let c = 0; c < DOT_RGB.length; c++) {
-      const [r, g, b] = DOT_RGB[c];
+      // LIGHT ADAPTATION (wake only): upstream's pale cyan [110,230,255] is
+      // invisible on a light surface, so the wake bucket deepens to a stronger
+      // blue there. Dark mode keeps the upstream value verbatim. (Ambient dot
+      // kinds are all retired — dotKind is 0 everywhere — so the wake bucket
+      // is the only one that can render.)
+      const [r, g, b] = (c === WAKE && !this.inkDark) ? [56, 150, 214] : DOT_RGB[c];
       for (let l = 0; l < ALPHA_LEVELS; l++) {
         const a = DOT_BASE_ALPHA[c] * (l + 1) / ALPHA_LEVELS * scale;
         this.dotStyles.push(`rgba(${r},${g},${b},${a.toFixed(3)})`);
@@ -401,13 +409,33 @@ class AsciiRenderer {
     if (!this.bg || typeof this.bg.getContext !== "function") return;
     const g = this.bg.getContext("2d");
     if (!g) return;
-    const { width: W, height: H, dpr, cw, ch } = this;
+    const { width: W, height: H, dpr, cw, ch, cols, rows, surface, ink } = this;
     if (W <= 0 || H <= 0) return;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // NO BLACK FILL AND NO GRID. The host's surface is the background; an
-    // upstream-style cell grid reads as graph paper behind a greeting, so the
-    // ocean is carried entirely by the glyphs and the wake dots.
-    if (typeof g.clearRect === "function") g.clearRect(0, 0, W, H);
+    // RESTORED (upstream `paintBackground`/`paintGrid`): an opaque fill under
+    // a device-pixel-snapped cell grid. Two tradeoffs against the upstream
+    // original, both forced by the host page: the fill is the page SURFACE
+    // colour instead of upstream black (a black rectangle would seam against
+    // a light greeting), and the grid rides the page INK at upstream's 5.5%
+    // instead of white — identical on a dark page, visible-but-quiet on a
+    // light one. Dark mode therefore matches upstream almost exactly (the
+    // surface is near-black there anyway).
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = `rgb(${surface.r},${surface.g},${surface.b})`;
+    g.fillRect(0, 0, Math.round(W * dpr), Math.round(H * dpr));
+    g.strokeStyle = `rgba(${ink.r},${ink.g},${ink.b},0.055)`;
+    g.lineWidth = 1;
+    g.beginPath();
+    for (let c = 0; c <= Math.ceil(cols); c++) {
+      const x = Math.round(c * cw * dpr) + 0.5;
+      g.moveTo(x, 0);
+      g.lineTo(x, H * dpr);
+    }
+    for (let r = 0; r <= Math.ceil(rows); r++) {
+      const y = Math.round(r * ch * dpr) + 0.5;
+      g.moveTo(0, y);
+      g.lineTo(W * dpr, y);
+    }
+    g.stroke();
   }
   render(world, dt) {
     const { ctx, dpr, cols, ch } = this;
@@ -718,16 +746,26 @@ class AsciiRenderer {
   }
   drawSharks(t) {
     const { ctx, cols, rows, cw, ch, sharkFlag, sharkShade, sharkKey, sharkDepth, sharkKind } = this;
-    // THE WHALES ARE ONE COLOUR, resolved once per frame. `whaleColor` is written
-    // by `setTheme`/`setWhaleColor` from `whaleInk.js`; every glyph, edge, eye and
-    // fin below paints with it (at its own alpha) instead of the page ink, so the
-    // animals read as creatures in water rather than printed shapes. Resolving it
-    // per frame is what makes the animated mode cost nothing extra: the caller
-    // hands a colour for THIS timestamp and the painter needs no clock of its own.
+    // RESTORED FROM UPSTREAM (`renderer.ts` drawSharks): opaque per-cell blocks
+    // shaded by `level` and tinted per species, dark glyphs on top, with the
+    // accent/white re-roll that makes the hide shimmer instead of reading as
+    // flat print. Two adaptations only:
     //
-    // The per-cell `shade` still drives alpha, and `dim` still carries depth, so
-    // the silhouette and its volume are unchanged — only the hue moved.
-    const whaleCss = (alpha) => this.whaleCss(alpha);
+    //   1. WHALE-INK AS TINT BLEND. The setting no longer replaces every colour
+    //      with one pigment; it blends each species tint toward the setting's
+    //      hue (luminance-normalised, so `level` still carries the shading).
+    //      `black` on a light page resolves to {0,0,0} — no luminance to
+    //      normalise — so the mix collapses to the upstream species tints
+    //      untouched; `blue`/`live` shift the whole school toward their hue.
+    //   2. LIGHT BLOCK REMAP. Upstream levels run 46..226 against black; on a
+    //      light surface the bright end would vanish into the page, so blocks
+    //      compress into 64..186 preserving order and hue. Dark mode paints
+    //      the upstream levels verbatim. The white sparkle likewise becomes
+    //      an ink sparkle on light (white on a mid block would disappear).
+    const wc = this.whaleColor || { r: 0, g: 0, b: 0 };
+    const wMean = (wc.r + wc.g + wc.b) / 3;
+    const inkMix = wMean > 8 ? 0.65 : 0;
+    const wTint = wMean > 8 ? [wc.r / wMean, wc.g / wMean, wc.b / wMean] : null;
     const n = cols * rows;
     for (let i = 0; i < n; i++) {
       const flag = sharkFlag[i];
@@ -739,18 +777,23 @@ class AsciiRenderer {
       const key = sharkKey[i];
       const shade = sharkShade[i];
       const dim = 0.7 + 0.3 * sharkDepth[i];
-      const [tr, tg, tb] = SHAPES[KINDS[sharkKind[i]]].tint;
-      // Upstream's per-species `tint` is read but not applied: the whales are one
-      // colour by design now (the user's brand colour), and multiplying it by a
-      // warm/cool per-species factor would put the three animals on three hues the
-      // setting does not name. It is kept in the destructure so the vendored
-      // species table stays untouched and a future "species hue" mode has the data.
-      void tr; void tg; void tb;
+      const [tr0, tg0, tb0] = SHAPES[KINDS[sharkKind[i]]].tint;
+      const tr = wTint ? tr0 + (wTint[0] - tr0) * inkMix : tr0;
+      const tg = wTint ? tg0 + (wTint[1] - tg0) * inkMix : tg0;
+      const tb = wTint ? tb0 + (wTint[2] - tb0) * inkMix : tb0;
+      // Colours re-roll on a staggered clock so the hide shimmers (upstream).
+      const tick = Math.floor(t * 2.4 + (key % 997) / 97);
+      const roll = hash3(key, tick, 7);
       if (flag === FLAG_EDGE) {
+        // Soft, anti-aliased silhouette: no block, just a light glyph. The
+        // upstream greys read on either surface, so this branch is
+        // mode-independent.
         const set = shade >= 0.5 ? EDGE_HEAVY : EDGE_LIGHT;
-        // Edges are a single glyph, no cell block: the silhouette stays soft
-        // instead of ending in a hard rectangle.
-        ctx.fillStyle = whaleCss(0.4 + shade * 0.28);
+        const g = (70 + shade * 80) * dim;
+        ctx.fillStyle =
+          roll < 0.07
+            ? ACCENTS[key % ACCENTS.length]
+            : `rgb(${Math.round(g * tr)},${Math.round(g * tg)},${Math.min(255, Math.round(g * tb + 6))})`;
         ctx.fillText(set[(key >>> 8) % set.length], x + cw / 2, y + ch / 2 + 1);
         continue;
       }
@@ -773,28 +816,19 @@ class AsciiRenderer {
         const jitter = (key >>> 4) % 3 - 1;
         glyph = SKIN_RAMP[clamp(Math.floor((1 - shade) * 8.99) + jitter, 0, SKIN_RAMP.length - 1)];
       }
-level *= dim;
-      // THE SOLID BODY. Upstream fills every covered cell because its background
-      // is black and the block IS the skin. An earlier build dropped the fill in
-      // the light theme and left only the glyphs, which dissolved the animal into
-      // floating letters on a white page. The fill is painted in both themes now:
-      // a light theme gets a slightly stronger wash so the silhouette still reads,
-      // the dark theme a softer one. Every cell paints in the whale colour.
-      const cellAlpha = this.inkDark ? 0.14 + level / 255 * 0.3 : 0.22 + level / 255 * 0.42;
-      ctx.fillStyle = whaleCss(cellAlpha);
+      level *= dim;
+      // Tinted per species; the classic tint is a cool blue-grey, like a back
+      // seen through deep water (upstream). Light mode remaps the level range
+      // (see the header note); the block stays opaque either way.
+      const blockLevel = this.inkDark ? level : 64 + (level / 226) * 122;
+      ctx.fillStyle = `rgb(${Math.min(255, Math.round(blockLevel * tr))},${Math.min(255, Math.round(blockLevel * tg))},${Math.min(255, Math.round(blockLevel * tb + 4))})`;
       ctx.fillRect(x + 1, y + 1, cw - 1, ch - 1);
-      const glyphAlpha = this.inkDark ? 0.75 + level / 255 * 0.25 : 0.88;
       let color;
-      // THE EYE AND THE MARK KEEP THE DARKEST END of the ramp so the head still
-      // reads as a head; they are the whale colour at full strength rather than
-      // the page ink. The 3% accent fleck stays accent — it is a highlight, not
-      // skin, and the theme's accent is the one hue the user chose globally.
-      if (flag === FLAG_EYE) color = whaleCss(0.95);
-      else if (flag === FLAG_MARK) color = whaleCss(0.8);
-      // ONE INK. The 3% accent flecks and the 2% white sparks are gone: they
-      // put a hue the setting does not name onto the animals and made the
-      // silhouette twinkle. Every cell is now the whale colour at its own alpha.
-      else color = whaleCss(glyphAlpha);
+      if (flag === FLAG_EYE) color = "#9aa0ad";
+      else if (flag === FLAG_MARK) color = `rgb(${Math.round(70 * tr)},${Math.round(70 * tg)},${Math.round(70 * tb)})`;
+      else if (roll < 0.09) color = ACCENTS[key % ACCENTS.length];
+      else if (roll < 0.13) color = this.inkDark ? "#ffffff" : this.inkCss(0.92);
+      else color = shade > 0.55 ? "#0e0f13" : "#1b1d24";
       ctx.fillStyle = color;
       ctx.fillText(glyph, x + cw / 2, y + ch / 2 + 1);
     }

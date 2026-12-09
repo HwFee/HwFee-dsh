@@ -204,6 +204,21 @@ export const CJK_FACES = [
 export const CJK_WEIGHT_RANGE = '300 800'
 
 /**
+ * THE OCEAN FACE — Geist Mono, the monospace the upstream ascii-sharks demo
+ * pins on its canvas (`index.html`: `"Geist Mono", ui-monospace, Menlo,
+ * monospace`). The ocean raster snaps glyphs to a cell grid, so the face
+ * MUST be truly monospace; the page sans stack the canvas used to inherit
+ * made wide glyphs spill their cells and narrow ones vanish. SIL OFL 1.1,
+ * latin subset, variable wght 100-900 (the canvas draws at 600). Only the
+ * ocean canvas consumes it; it deliberately does not join the UI stacks.
+ */
+export const OCEAN_FACES = [
+  { family: 'Geist Mono', file: 'GeistMono.woff2', style: 'normal', redistributable: true },
+]
+
+export const OCEAN_WEIGHT_RANGE = '100 900'
+
+/**
  * Normalize a face's `local` field to a non-empty list of family names.
  *
  * Exported because the tests assert on the same normalization the emitter uses
@@ -265,7 +280,7 @@ export function fontSourcesFor(file, options) {
   // The installed family name comes from the face table, so a caller can never
   // emit `local("<file>.woff2")` — a name no machine has installed — by
   // forgetting to pass it.
-  const declared = FONT_FACES.concat(CJK_FACES).find(function (face) { return face.file === file })
+  const declared = FONT_FACES.concat(CJK_FACES, OCEAN_FACES).find(function (face) { return face.file === file })
   const candidates = Array.isArray(opts.local) || typeof opts.local === 'string'
     ? localNames({ local: opts.local })
     : localNames(declared)
@@ -325,7 +340,8 @@ export function fontFaceCss(options) {
     : options
   const latin = FONT_FACES.map(function (face) { return faceBlock(face, opts, '300 800') })
   const cjk = CJK_FACES.map(function (face) { return faceBlock(face, opts, CJK_WEIGHT_RANGE) })
-  return latin.concat(cjk).join('\n')
+  const ocean = OCEAN_FACES.map(function (face) { return faceBlock(face, opts, OCEAN_WEIGHT_RANGE) })
+  return latin.concat(cjk, ocean).join('\n')
 }
 
 /**

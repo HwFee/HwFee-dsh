@@ -762,6 +762,19 @@ function toolRowsRules() {
     '  line-height: 16px;',
     '  color: var(--dsw-alias-label-tertiary);',
     '}',
+    // A FAILED NATIVE READ TURNS ITS HEADER LINE RED — and nothing else.
+    // The header keeps its normal identification (the file, shortened by
+    // `native-read-paths.js`); the error sentence lives only in the
+    // expanded body. The host colours its summary span itself, but the
+    // folded row must read as one red line like the owned cards'
+    // `[data-state="error"]` heads, so the whole disclosure line — title,
+    // separator and summary — takes the error token here.
+    '[data-slot="tool.call.toolview"] [data-tool="read"][data-state="error"] [data-disclosure-row],',
+    '[data-slot="tool.call.toolview"] [data-tool="read"][data-state="error"] [data-disclosure-row] *,',
+    '[data-slot="tool.call.toolview"] [data-tool="read_image"][data-state="error"] [data-disclosure-row],',
+    '[data-slot="tool.call.toolview"] [data-tool="read_image"][data-state="error"] [data-disclosure-row] * {',
+    '  color: var(--dsw-alias-state-error-primary) !important;',
+    '}',
     // The diff body is a GRID whose implicit column sizes to the widest line's
     // max-content, so a long line still stretches the column past the card even
     // when the line itself may wrap. Pin the column to the card width.
@@ -2722,6 +2735,12 @@ function heroOceanRules() {
     '  z-index: -1;',
     '  display: block;',
     '  pointer-events: none;',
+    // THE FONT PIN IS LOAD-BEARING, upstream parity: the raster snaps glyphs
+    // to a cell grid, so the canvas face must be truly monospace. Upstream's
+    // demo pins Geist Mono on the canvas and its engine reads it back via
+    // getComputedStyle; without this pin the canvas inherits the page sans
+    // stack and wide glyphs spill their cells while narrow ones vanish.
+    '  font-family: "Geist Mono", ui-monospace, Menlo, monospace;',
     '}',
     // Only the blank-session card sees through. The workspace-picker variant is
     // excluded by the same attribute-contains form `composerRules()` uses, because

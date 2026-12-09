@@ -109,6 +109,11 @@ export function toolCardRules() {
   color: var(--dsw-alias-label-caption, var(--dsw-alias-label-tertiary));
   font-weight: 400;
 }
+.dct-tool-sep {
+  flex: none;
+  color: var(--dsw-alias-label-tertiary);
+  user-select: none;
+}
 .dct-tool-status {
   flex: none;
   display: inline-flex;

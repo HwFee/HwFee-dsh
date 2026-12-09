@@ -7,7 +7,14 @@
  *     the same entries list below);
  *   - `bash`/`pwsh` command + bare output; failure is colour-only (a red
  *     header, no exit-code capsule);
- *   - `grep`/`glob` pattern + grouped hits / path list;
+ *   - `grep`/`glob` pattern + grouped hits / path list, searched and hit
+ *     paths shown workspace-relative (absolute outside the root);
+ *
+ * FAILURE IS COLOUR-ONLY across every owned view: the header keeps its
+ * normal identification (command, pattern + path, file name) and turns
+ * red, and the error sentence itself appears exactly once — in the
+ * expanded output. Repeating it in the header truncates it there and
+ * duplicates it below.
  *   - `send_message` a lightweight message envelope and a parsed receipt;
  *   - `web_search`/`web_fetch` queries, answer and sources;
  *   - `todo_write` a plan checklist.
@@ -27,7 +34,7 @@
  */
 
 import { makeT } from './locales.js'
-import { createDiffView } from './diffview.js'
+import { createDiffView, displayPath, shortenWorkspacePaths } from './diffview.js'
 import { searchRecoveryNotice } from './tool-chrome.js'
 import {
   createToolCard,
@@ -39,6 +46,7 @@ import {
   firstLine,
   isSettled,
   isTodoReceipt,
+  noteSessionCwd,
   parseExitStatus,
   parseMessageReceipt,
   resultText,
@@ -71,9 +79,16 @@ export function createToolViewEntries({ React }) {
     return typeof text === 'string' && text !== '' ? text : null
   }
 
-  /** A clickable path button; falls back to plain text without an openFile callback. */
-  function pathNode(path, onOpen, line) {
-    if (typeof onOpen !== 'function') return h('span', { className: 'dct-path' }, path)
+  /**
+   * A clickable path button; falls back to plain text without an openFile callback.
+   *
+   * `label` is the DISPLAY path (workspace-relative when the file sits under
+   * the session root); `path` stays the authored absolute form the opener
+   * resolves, so shortening the label never moves the click target.
+   */
+  function pathNode(path, onOpen, line, label) {
+    const text = label === undefined ? path : label
+    if (typeof onOpen !== 'function') return h('span', { className: 'dct-path' }, text)
     return h('button', {
       type: 'button',
       className: 'dct-path dct-path-button',
@@ -82,11 +97,12 @@ export function createToolViewEntries({ React }) {
         if (line === undefined) onOpen(path)
         else onOpen(path, { line })
       },
-    }, path)
+    }, text)
   }
 
   // ---------------------------------------------------------------- bash
   function BashView(props) {
+    noteSessionCwd(props.cwd)
     const t = makeT(props.t)
     const block = props.block
     const disclosure = props.useDisclosure()
@@ -159,6 +175,7 @@ export function createToolViewEntries({ React }) {
 
   // -------------------------------------------------------------- search
   function SearchView(props) {
+    noteSessionCwd(props.cwd)
     const t = makeT(props.t)
     const block = props.block
     const disclosure = props.useDisclosure()
@@ -172,21 +189,31 @@ export function createToolViewEntries({ React }) {
     // carry the result, and a `84 matches` lozenge only squats against the
     // title (the same reasoning that retired the todo `2/4 done` capsule).
     const title = toolName === 'grep' ? t('tool.grep') : t('tool.glob')
-    const summary = [pattern, path].filter(Boolean).join(' · ')
+    // The searched directory is DISPLAYED workspace-relative (absolute only
+    // when it sits outside the root) in the header and the request card
+    // alike; the authored path itself is never rewritten anywhere it is
+    // acted on — the copy text stays the pattern, and hit paths open their
+    // original files.
+    const shownPath = displayPath(path, props.cwd)
+    const summary = [pattern, shownPath].filter(Boolean).join(' · ')
     const request = h('div', { className: 'dct-search-request' },
       h('div', { className: 'dct-search-pattern' },
         h('span', { className: 'dct-request-label' }, t('tool.search.pattern')),
         h('code', {}, pattern)),
-      field(t('tool.search.path'), path),
+      field(t('tool.search.path'), shownPath),
       field(t('tool.search.include'), include))
     let output = null
     if (isSettled(block)) {
       if (meta === null) {
-        output = outputOf(resultText(block))
+        // A failed search has no structured hits, so the error sentence is
+        // the output — shown once, here in the body, with its quoted paths
+        // shortened to the workspace-relative form. The header keeps the
+        // normal pattern/path identification and only turns red.
+        output = outputOf(shortenWorkspacePaths(resultText(block), props.cwd))
       } else if (meta.shape === 'matches') {
         const groups = meta.files.map(function (file, fileIndex) {
           return h('div', { key: file.path + fileIndex, className: 'dct-search-file' },
-            pathNode(file.path, props.openFile),
+            pathNode(file.path, props.openFile, undefined, displayPath(file.path, props.cwd)),
             h('div', { className: 'dct-search-lines' }, file.matches.map(function (match, index) {
               return h('div', { key: index, className: 'dct-search-line' },
                 h('span', { className: 'dct-search-number' }, String(match.lineNumber)),
@@ -201,7 +228,8 @@ export function createToolViewEntries({ React }) {
         output = h('div', { className: 'dct-search-output' }, meta.paths.length === 0
           ? h('div', { className: 'dct-search-empty' }, t('tool.search.none'))
           : h('div', { className: 'dct-search-paths' }, meta.paths.map(function (item, index) {
-            return h('div', { key: item + index, className: 'dct-search-path' }, pathNode(item, props.openFile))
+            return h('div', { key: item + index, className: 'dct-search-path' },
+              pathNode(item, props.openFile, undefined, displayPath(item, props.cwd)))
           })))
       }
     }
@@ -227,6 +255,7 @@ export function createToolViewEntries({ React }) {
 
   // ------------------------------------------------------------- message
   function MessageView(props) {
+    noteSessionCwd(props.cwd)
     const t = makeT(props.t)
     const block = props.block
     const disclosure = props.useDisclosure()
@@ -283,6 +312,7 @@ export function createToolViewEntries({ React }) {
 
   // ----------------------------------------------------------------- web
   function WebView(props) {
+    noteSessionCwd(props.cwd)
     const t = makeT(props.t)
     const block = props.block
     const disclosure = props.useDisclosure()
@@ -366,6 +396,7 @@ export function createToolViewEntries({ React }) {
 
   // ---------------------------------------------------------------- todo
   function TodoView(props) {
+    noteSessionCwd(props.cwd)
     const t = makeT(props.t)
     const block = props.block
     const disclosure = props.useDisclosure()

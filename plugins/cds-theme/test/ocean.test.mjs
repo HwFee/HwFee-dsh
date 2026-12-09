@@ -1251,19 +1251,27 @@ test('the layer paints the whales in the chosen colour, not the page ink', funct
   assert.equal(ui.ocean.canvas, canvasBefore, 'the layer is not rebuilt for a colour change')
   assert.deepEqual(ui.ocean.whaleColor, whaleInkColor('blue', { dark: ui.ocean.palette.dark, time: ui.ocean.world.time }))
 
-  // And the glyphs on the canvas carry it: the fake context records each
-  // `fillText` together with the `fillStyle` in force, so the assertion is about
-  // what was DRAWN rather than about a field the test could be reading back from
-  // its own setup.
-  const whaleFills = ui.canvas.contextCalls
+  // And the canvas shows it: the painter is upstream's again — opaque blocks
+  // shaded by level and tinted per species, glyphs in near-black/accent — so
+  // the whale-colour row no longer paints glyphs in one rgba pigment. It
+  // blends the species tint toward its hue instead. The fake context records
+  // each `fillText` with the `fillStyle` in force, so this stays an assertion
+  // about what was DRAWN: after the blue switch, edge glyphs (upstream grey ×
+  // blended tint, plain opaque rgb()) must lean blue far past the species
+  // tint's own slight cool bias (classic tb/tr ≈ 1.14; blue-blended ≈ 2.3).
+  const glyphFills = ui.canvas.contextCalls
     .filter(function (call) { return call[0] === 'fillText' })
     .map(function (call) { return call[5] || '' })
-    .filter(function (style) { return style.indexOf('rgba(') === 0 })
-  assert.ok(whaleFills.length > 0, 'the frame must have drawn glyphs')
-  const target = ui.ocean.whaleColor
-  const needle = 'rgba(' + Math.round(target.r) + ',' + Math.round(target.g) + ',' + Math.round(target.b) + ','
-  assert.ok(whaleFills.some(function (style) { return style.indexOf(needle) === 0 }),
-    'at least one glyph must be painted in the whale colour, saw ' + JSON.stringify(whaleFills.slice(0, 3)))
+  assert.ok(glyphFills.length > 0, 'the frame must have drawn glyphs')
+  const edgeFill = function (style) {
+    const m = /^rgb\((\d+),(\d+),(\d+)\)$/.exec(style)
+    return m === null ? null : { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]) }
+  }
+  assert.ok(glyphFills.some(function (style) {
+    const rgb = edgeFill(style)
+    return rgb !== null && rgb.b > rgb.r * 1.8 && rgb.b > 60
+  }), 'after the blue switch at least one tinted glyph fill must lean blue, saw '
+    + JSON.stringify(glyphFills.filter(function (s) { return edgeFill(s) !== null }).slice(0, 3)))
 })
 
 test('an unknown mode is coerced on the way in, so a stale key cannot blank the whales', function () {

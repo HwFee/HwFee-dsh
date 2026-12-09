@@ -25,7 +25,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 import {
-  FONT_FACES, CJK_FACES, CJK_WEIGHT_RANGE, FONT_BASE_GLOBAL, RESTRICTED_FACES,
+  FONT_FACES, CJK_FACES, OCEAN_FACES, CJK_WEIGHT_RANGE, FONT_BASE_GLOBAL, RESTRICTED_FACES,
   fontFaceCss, fontStackCss, fontCss, fontSourcesFor, localNames,
 } from '../client/src/fonts.js'
 import { FONT_BASE_GLOBAL as HOST_FONT_BASE_GLOBAL } from '../lib/index.js'
@@ -121,7 +121,7 @@ test('the six Anthropic faces are declared, and any local copy matches its finge
  * out of the gates that protect it.
  */
 test('the licence registry covers exactly the declared faces, split by licence', function () {
-  const declared = FONT_FACES.concat(CJK_FACES)
+  const declared = FONT_FACES.concat(CJK_FACES, OCEAN_FACES)
   assert.deepEqual(
     FONT_FINGERPRINTS.map(function (face) { return face.file }).sort(),
     declared.map(function (face) { return face.file }).sort(),
@@ -170,7 +170,7 @@ test('the six commercial faces are not tracked by git', function () {
       file + ' is tracked by git. Those bytes carry no redistribution grant: they are the'
       + ' developer\'s local working copies and must stay untracked (see .gitignore).')
   }
-  for (const face of CJK_FACES) {
+  for (const face of CJK_FACES.concat(OCEAN_FACES)) {
     assert.ok(trackedNames.some(function (row) { return row.replace(/\\/g, '/').endsWith('fonts/' + face.file) }),
       face.file + ' must stay tracked: it is the face the package actually ships')
   }
@@ -248,7 +248,7 @@ test('the build imports only redistributable faces', function () {
     .map(function (match) { return match[1] })
   assert.ok(imported.length > 0, 'font-assets.js must import the faces it inlines')
 
-  const faces = FONT_FACES.concat(CJK_FACES)
+  const faces = FONT_FACES.concat(CJK_FACES, OCEAN_FACES)
   for (const file of imported) {
     const face = faces.find(function (entry) { return entry.file === file })
     assert.ok(face, file + ' is imported but not declared in fonts.js — every inlined '
@@ -304,7 +304,7 @@ test('the package ships only the faces it may redistribute', function () {
 
   // The permitted faces must still be inlined, or they fall back to a file:// URL
   // inside a package that no longer carries fonts/ — broken, with nothing thrown.
-  const permitted = FONT_FACES.concat(CJK_FACES)
+  const permitted = FONT_FACES.concat(CJK_FACES, OCEAN_FACES)
     .filter(function (face) { return face.redistributable === true })
   assert.ok(permitted.length > 0, 'at least the CJK fallbacks are redistributable')
   for (const face of permitted) {
@@ -326,7 +326,7 @@ test('the package ships only the faces it may redistribute', function () {
 test('every face is classified, and a restricted face never resolves to a URL', function () {
   // The flag is what the build and the test above both read; an unclassified face
   // would default to "ships" in one place and "does not" in another.
-  for (const face of FONT_FACES.concat(CJK_FACES)) {
+  for (const face of FONT_FACES.concat(CJK_FACES, OCEAN_FACES)) {
     assert.equal(typeof face.redistributable, 'boolean',
       face.file + ' must declare `redistributable` explicitly')
   }
@@ -366,7 +366,7 @@ test('every face is classified, and a restricted face never resolves to a URL', 
 
 test('the Anthropic @font-face blocks declare the reference family names exactly', function () {
   const all = parseFaces(fontFaceCss({ fileBase: '', protocol: 'http:' }))
-  assert.equal(all.length, 8, 'six Anthropic faces plus two CJK fallbacks')
+  assert.equal(all.length, 9, 'six Anthropic faces plus two CJK fallbacks plus Geist Mono')
   const faces = all.filter(function (face) { return EXPECTED_FAMILIES.includes(face.family) })
   assert.equal(faces.length, 6)
 
@@ -396,7 +396,7 @@ test('without an inlined face and without a base the src is a local() name, neve
   // source-run degradation path. It must NOT name a URL: the route is deleted,
   // so any URL here would be a guaranteed 404 and a console error per face.
   const faces = parseFaces(fontFaceCss({ fileBase: '' }))
-  const declared = FONT_FACES.concat(CJK_FACES)
+  const declared = FONT_FACES.concat(CJK_FACES, OCEAN_FACES)
   assert.equal(faces.length, declared.length)
   for (const [index, face] of faces.entries()) {
     assert.ok(!face.src.includes('url('), 'no URL may be emitted without data or a base: ' + face.src)
@@ -466,7 +466,7 @@ test('the injected file:// base is used when a permitted face was not inlined', 
 
 test('the shipped artifact carries only redistributable faces and no deleted route', function () {
   const artifact = readFileSync(ARTIFACT, 'utf8')
-  const permitted = FONT_FACES.concat(CJK_FACES)
+  const permitted = FONT_FACES.concat(CJK_FACES, OCEAN_FACES)
     .filter(function (face) { return face.redistributable === true })
   assert.equal((artifact.match(/data:font\/woff2;base64,/g) || []).length, permitted.length,
     'exactly the redistributable faces may be inlined — the six Anthropic web faces '
@@ -610,7 +610,7 @@ test('the reference stylesheet still supplies the Latin half of the stack', func
 test('fontCss joins the faces and the stacks into one block', function () {
   const css = fontCss({ fileBase: '', protocol: 'http:' })
   assert.equal(css, fontFaceCss({ fileBase: '', protocol: 'http:' }) + '\n\n' + fontStackCss())
-  assert.equal((css.match(/@font-face/g) || []).length, 8)
+  assert.equal((css.match(/@font-face/g) || []).length, 9, 'six Anthropic + two CJK + Geist Mono')
   assert.ok(css.includes('--font-anthropic-serif'))
 })
 
@@ -623,7 +623,7 @@ test('the shipped artifact inlines only the redistributable faces (the desktop o
   // through local() instead. This pins that split at the artifact level, where
   // the require-guarded font-assets module cannot be exercised by Node ESM.
   const artifact = readFileSync(new URL('../client/client.js', import.meta.url), 'utf8')
-  const permitted = FONT_FACES.concat(CJK_FACES)
+  const permitted = FONT_FACES.concat(CJK_FACES, OCEAN_FACES)
     .filter(function (face) { return face.redistributable === true })
   assert.equal((artifact.match(/data:font\/woff2;base64,/g) || []).length, permitted.length)
   // No machine-specific path may leak into the committed artifact.

@@ -14,7 +14,7 @@ import assert from 'node:assert/strict'
 
 import {
   createDiffView, buildDiffModel, diffText, LINE_LIMIT, displayPath, baseName,
-  callPath, scanArgumentPath, rowTarget,
+  callPath, scanArgumentPath, rowTarget, shortenWorkspacePaths,
 } from '../client/src/diffview.js'
 import { makeT, makeTranslator, zh } from '../client/src/locales.js'
 
@@ -517,6 +517,32 @@ test('a workspace prefix is matched on a directory boundary, not on characters',
   // No workspace root: nothing is shortened.
   assert.equal(displayPath('C:\\work\\src\\a.js', undefined), 'C:\\work\\src\\a.js')
   assert.equal(displayPath('C:\\work\\src\\a.js', ''), 'C:\\work\\src\\a.js')
+})
+
+test('shortenWorkspacePaths drops the workspace root inside sentences', function () {
+  // The error sentence an expanded failure shows, in the same relative form
+  // as its header.
+  assert.equal(
+    shortenWorkspacePaths('Error: cannot read "C:\\work\\src\\a.js": not found', 'C:\\work'),
+    'Error: cannot read "src\\a.js": not found')
+  // Mixed separator spellings and folded case still match a Windows root.
+  assert.equal(shortenWorkspacePaths('x C:/work/src/a.js y', 'c:\\WORK'), 'x src/a.js y')
+  assert.equal(shortenWorkspacePaths('x C:\\work/src\\a.js y', 'C:/work'), 'x src\\a.js y')
+  // Every occurrence shortens; outside paths and the bare root stay verbatim.
+  assert.equal(
+    shortenWorkspacePaths('"C:\\work\\a.js" and "C:\\work\\b.js"', 'C:\\work'),
+    '"a.js" and "b.js"')
+  assert.equal(shortenWorkspacePaths('"D:\\else\\a.js"', 'C:\\work'), '"D:\\else\\a.js"')
+  assert.equal(shortenWorkspacePaths('"C:\\work"', 'C:\\work'), '"C:\\work"')
+  assert.equal(shortenWorkspacePaths('"-other\\a.js"', 'C:\\work'), '"-other\\a.js"')
+  // A sibling sharing the root's characters is not inside it.
+  assert.equal(shortenWorkspacePaths('"C:\\work-other\\a.js"', 'C:\\work'), '"C:\\work-other\\a.js"')
+  // POSIX roots are case-sensitive; no root shortens nothing.
+  assert.equal(shortenWorkspacePaths('/work/src/a.js', '/work'), 'src/a.js')
+  assert.equal(shortenWorkspacePaths('/Work/src/a.js', '/work'), '/Work/src/a.js')
+  assert.equal(shortenWorkspacePaths('C:\\work\\src\\a.js', undefined), 'C:\\work\\src\\a.js')
+  assert.equal(shortenWorkspacePaths('C:\\work\\src\\a.js', ''), 'C:\\work\\src\\a.js')
+  assert.equal(shortenWorkspacePaths('relative/src/a.js', 'C:\\work'), 'relative/src/a.js')
 })
 
 test('a relative path keeps its directories in the row title', function () {

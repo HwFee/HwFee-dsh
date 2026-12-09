@@ -38,6 +38,7 @@
 
 import { languageForPath, scanLines } from './tokenscan.js'
 import { makeT } from './locales.js'
+import { noteSessionCwd } from './tool-model.js'
 
 /**
  * Rows shown per hunk before the expander appears.
@@ -399,6 +400,36 @@ export function displayPath(path, cwd) {
 }
 
 /**
+ * Shorten every workspace-rooted absolute path inside a sentence of text.
+ *
+ * Error and result sentences quote the path as authored —
+ * `cannot read "C:\work\src\a.js": not found` — and the reader wants the
+ * workspace-relative form there exactly as in the row title. This is
+ * `displayPath` for prose: the root plus ONE separator is dropped wherever
+ * it appears, in either separator spelling and (for a Windows drive root)
+ * folded case, so mixed spellings shorten too. A path outside the root,
+ * and the root standing alone, stay verbatim — outside the workspace an
+ * absolute path is the honest label.
+ *
+ * @param {string} text the sentence to shorten
+ * @param {string | undefined} cwd the session workspace root
+ * @returns {string}
+ */
+export function shortenWorkspacePaths(text, cwd) {
+  if (typeof text !== 'string' || text === '') return text
+  if (typeof cwd !== 'string' || cwd === '') return text
+  const root = cwd.replace(/[\\/]+$/, '')
+  if (root === '') return text
+  const escape = function (ch) { return /[.*+?^${}()|[\]\\]/.test(ch) ? '\\' + ch : ch }
+  const rootPattern = root.split('').map(function (ch) {
+    return ch === '/' || ch === '\\' ? '[/\\\\]' : escape(ch)
+  }).join('')
+  const windows = /^[A-Za-z]:/.test(root) || root.includes('\\')
+  const pattern = new RegExp(rootPattern + '[/\\\\]', windows ? 'gi' : 'g')
+  return text.replace(pattern, '')
+}
+
+/**
  * The target a row title names: the path the reader can act on.
  *
  * Three cases, in the order the reader's question is answered:
@@ -698,6 +729,7 @@ export function createDiffView({ React }) {
    * @returns {object} the row
    */
   return function DiffView(props) {
+    noteSessionCwd(props.cwd)
     const t = makeT(props.t)
     const block = props.block
     const disclosure = typeof props.useDisclosure === 'function' ? props.useDisclosure() : null
@@ -758,8 +790,11 @@ export function createDiffView({ React }) {
     const body = []
     if (expanded) {
       if (model.failed) {
+        // The error sentence is the ONE place the failure is spelled out
+        // (the red header only names the file), and its quoted path takes
+        // the same workspace-relative form as the title.
         body.push(h('div', { key: 'error', 'data-cds-diff-error': '', role: 'alert' },
-          model.text === '' ? t('diff.empty') : model.text))
+          model.text === '' ? t('diff.empty') : shortenWorkspacePaths(model.text, props.cwd)))
       } else if (model.hunks.length === 0) {
         body.push(h('pre', { key: 'plain', 'data-cds-diff-plain': '' },
           model.text === '' ? t('diff.empty') : model.text))

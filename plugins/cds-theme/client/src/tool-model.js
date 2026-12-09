@@ -87,6 +87,29 @@ export function argBoolean(block, key) {
   return typeof value === 'boolean' ? value : undefined
 }
 
+/**
+ * The session workspace root last published by one of the theme's OWN tool
+ * views, for the native-row path marker (`native-read-paths.js`).
+ *
+ * Slot views receive `cwd` in their owner props; DOM markers do not, and the
+ * host publishes no cwd attribute. Every owned view therefore notes its
+ * `props.cwd` when it renders. The GUI shows one conversation at a time, so
+ * the last published root is the visible session's; a conversation whose
+ * rows are all native simply never publishes one, and the marker leaves
+ * those paths alone rather than guessing a root.
+ */
+let sessionCwd = ''
+
+/** Remember the workspace root an owned view just rendered against. */
+export function noteSessionCwd(cwd) {
+  if (typeof cwd === 'string' && cwd !== '') sessionCwd = cwd
+}
+
+/** The last workspace root an owned view published, or undefined when none has. */
+export function knownSessionCwd() {
+  return sessionCwd === '' ? undefined : sessionCwd
+}
+
 /** The first line of a text value. */
 export function firstLine(text) {
   if (typeof text !== 'string') return ''

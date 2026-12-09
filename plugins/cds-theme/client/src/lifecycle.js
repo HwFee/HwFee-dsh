@@ -10,6 +10,8 @@ import { createDiffNumberMarker } from './diffnumbers.js'
 import { installVariantHooks } from './varianthooks.js'
 import { createNativeCopyMarker } from './native-copy.js'
 import { createToolChromeMarker } from './tool-chrome.js'
+import { createNativeReadPathMarker } from './native-read-paths.js'
+import { knownSessionCwd } from './tool-model.js'
 import { createToolViewEntries } from './tool-views.js'
 import {
   APPEARANCE_SECTION_ID, appearanceSectionOptions, createAppearanceSection, registerSettingsRows,
@@ -257,6 +259,26 @@ export function createLifecycle({ settings, bridge, styles, panel, React, primit
       const unsubscribe = settings.subscribe(sync)
       return function () { unsubscribe(); marker.stop() }
     }, 'dsh-cds-theme: tool trace controls and search recovery')
+
+    // The native read rows' paths: failures keep the file in the header
+    // (red via the stylesheet) and the error sentence only in the expanded
+    // body, and rooted paths display workspace-relative. The marker is the
+    // one module that rewrites host text, so it restores every original on
+    // stop; the gate is the same `enabled && refine` as its rules. The
+    // workspace root is the one owned views publish (`knownSessionCwd`) —
+    // a DOM marker receives no slot props.
+    ctx.effect(function () {
+      if (typeof document === 'undefined') return function () {}
+      const marker = createNativeReadPathMarker(document, { getCwd: knownSessionCwd })
+      const sync = function () {
+        const state = settings.getState()
+        if (state.enabled !== false && state.refine !== false) marker.start()
+        else marker.stop()
+      }
+      sync()
+      const unsubscribe = settings.subscribe(sync)
+      return function () { unsubscribe(); marker.stop() }
+    }, 'dsh-cds-theme: native read path shortening')
 
     // The diff card's line numbers: `diffnumbers.js` re-seeds the CSS counters
     // from a hunk start when the card publishes one, and does nothing when it

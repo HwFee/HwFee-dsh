@@ -11,9 +11,11 @@ upstream code. Integration details and modifications are recorded in
 
 ## Bundled fonts
 
-`dsh-cds-theme` inlines exactly two font faces into `client/client.js` as
-`data:font/woff2;base64,…` strings. Both are subset from Noto CJK faces; the sans
-also carries a custom `avar` axis remap. Every string quoted below was read out
+`dsh-cds-theme` inlines exactly three font faces into `client/client.js` as
+`data:font/woff2;base64,…` strings. Two are subset from Noto CJK faces (the sans
+also carries a custom `avar` axis remap); the third is Geist Mono's latin subset,
+variable `wght` 100–900, shipped only for the ASCII ocean canvas — the monospace
+the upstream ocean demo pins on its canvas. Every string quoted below was read out
 of the shipped `.woff2` files' own `name` table, not copied from a catalogue page.
 
 ## Reference implementations (MIT), consulted not vendored
@@ -41,9 +43,13 @@ notice" below).
 |---|---|---|---|
 | `fonts/NotoSansSC-Shifted-VF.woff2` | `Noto Sans SC` | `Version 2.04;241114210130;non-release` | 1,804,444 B |
 | `fonts/NotoSerifSC-Shifted-330.woff2` | `Noto Serif SC` | `Version 2.02;241114204558;non-release` | 1,280,632 B |
+| `fonts/GeistMono.woff2` | `Geist Mono` | `Version 1.701` | 23,128 B |
 
-Both are inlined into `client/client.js` as base64. Their `.woff2` sources stay
+All three are inlined into `client/client.js` as base64. Their `.woff2` sources stay
 in `fonts/` because the build imports them; they are not packed as loose files.
+Geist Mono's file is the latin subset served by Google Fonts
+(`fonts.gstatic.com/s/geistmono/v6/…YFrcdmg.woff2`, U+0000–00FF plus the usual
+punctuation/coverage additions), variable over `wght` 100–900.
 
 ## Copyright notices (name ID 0, verbatim)
 
@@ -54,6 +60,10 @@ Noto Sans SC:
 Noto Serif SC:
 
 > © 2017-2023 Adobe (http://www.adobe.com/).
+
+Geist Mono:
+
+> Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
 
 ## Trademark statements (name ID 7, verbatim)
 
@@ -138,6 +148,11 @@ files themselves:
    330 resolves to after the same stem-width calibration. It has no `fvar` and
    no `avar`; the greeting is its only consumer and only uses that one weight.
 4. **Format conversion** to WOFF2.
+5. **Geist Mono is shipped unmodified** beyond Google Fonts' own latin
+   subsetting: variable `wght` 100–900 (measured `fvar`), 264 glyphs, no
+   `avar`, no Reserved Font Name in its copyright line. It is a Modified
+   Version only in the OFL sense that a subset is a modification; outlines
+   and axes are otherwise untouched, and the family name stays `Geist Mono`.
 
 The Reserved Font Name in the Sans copyright line is **`Source`** — not `Noto`.
 The shipped family names stay `Noto Sans SC` / `Noto Serif SC`, which is also

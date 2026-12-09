@@ -2,13 +2,17 @@
  * The font faces this package is PERMITTED TO REDISTRIBUTE, inlined as
  * `data:font/woff2` strings.
  *
- * WHAT SHIPS, AND WHAT DOES NOT. Exactly two faces are inlined, both built from
- * Noto Sans SC / Noto Serif SC, which are SIL Open Font License and therefore
+ * WHAT SHIPS, AND WHAT DOES NOT. Exactly three faces are inlined: two built
+ * from Noto Sans SC / Noto Serif SC, plus the Geist Mono latin subset the
+ * ASCII ocean paints with. All three are SIL Open Font License and therefore
  * redistributable:
  *
  *   NotoSansSC-Shifted-VF.woff2    1.72 MB — the shifted variable CJK sans
  *   NotoSerifSC-Shifted-330.woff2  1.22 MB — the static serif at the greeting's
  *                                            one design weight
+ *   GeistMono.woff2                 23 KB — Geist Mono variable (wght 100-900),
+ *                                            latin subset; the ocean canvas's
+ *                                            monospace face (upstream demo parity)
  *
  * THE SIX ANTHROPIC FACES ARE DELIBERATELY ABSENT. `Anthropic{Sans,Serif,Mono}-
  * {Roman,Italic}-Web.woff2` are real anthropic.com web faces, and this project
@@ -38,8 +42,10 @@
  */
 import cjkSans from '../../fonts/NotoSansSC-Shifted-VF.woff2'
 import cjkSerif from '../../fonts/NotoSerifSC-Shifted-330.woff2'
+import geistMono from '../../fonts/GeistMono.woff2'
 
 export default {
   'NotoSansSC-Shifted-VF.woff2': cjkSans,
   'NotoSerifSC-Shifted-330.woff2': cjkSerif,
+  'GeistMono.woff2': geistMono,
 }

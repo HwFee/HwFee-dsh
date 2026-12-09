@@ -20,7 +20,7 @@ import { createThemeBridge } from '../client/src/theme.js'
 import { STYLE_ID, FONT_STYLE_ID } from '../client/src/constants.js'
 import { EASING } from '../client/src/palette.js'
 import {
-  FONT_FACES, CJK_FACES, FONT_BASE_GLOBAL, RESTRICTED_FACES, fontSourcesFor, preferredCjkStackCss,
+  FONT_FACES, CJK_FACES, OCEAN_FACES, FONT_BASE_GLOBAL, RESTRICTED_FACES, fontSourcesFor, preferredCjkStackCss,
 } from '../client/src/fonts.js'
 import { fingerprintFor, restrictedHitsIn, sha256Of } from '../../../tools/font-licences.mjs'
 import {
@@ -130,20 +130,20 @@ const inlined = (artifact.match(/data:font\/woff2;base64,/g) || []).length
  * among them: their @font-face blocks resolve through `local()` and their bytes
  * must be absent from `client/client.js`. See `client/src/font-assets.js`.
  */
-const SHIPPED_FACES = FONT_FACES.concat(CJK_FACES).filter(function (face) {
+const SHIPPED_FACES = FONT_FACES.concat(CJK_FACES, OCEAN_FACES).filter(function (face) {
   return face.redistributable === true
 })
 line('inlined faces in client.js', String(inlined) + ' / ' + String(SHIPPED_FACES.length) + ' shippable')
 line('restricted faces (local() only)', String(RESTRICTED_FACES.length) + ' — bytes must not ship')
 line('Host-injected global (fallback)', FONT_BASE_GLOBAL)
 line('font route', 'none — deleted (unreachable branch, see lib/index.js)')
-line('faces declared', String(FONT_FACES.length) + ' Anthropic + ' + String(CJK_FACES.length) + ' CJK')
+line('faces declared', String(FONT_FACES.length) + ' Anthropic + ' + String(CJK_FACES.length) + ' CJK + ' + String(OCEAN_FACES.length) + ' ocean mono')
 // THE SIX COMMERCIAL FACES ARE UNTRACKED, so this loop must not assume they are
 // on disk: a fresh clone has none of them, and `statSync` would throw before the
 // first line printed. Their sizes come from the licence registry instead — the
 // same table the build gate and the audit read — and a present file is compared
 // against it rather than trusted.
-for (const face of FONT_FACES.concat(CJK_FACES)) {
+for (const face of FONT_FACES.concat(CJK_FACES, OCEAN_FACES)) {
   const file = join(root, 'fonts', face.file)
   const known = fingerprintFor(face.file)
   const mark = face.redistributable === true ? 'ship' : 'local'
@@ -610,14 +610,14 @@ B_TIER_KEYS.forEach(function (item) {
 // --------------------------------------------------------------- verdict
 
 const checks = [
-  ['eight faces declared (six Anthropic + two CJK fallbacks)', FONT_FACES.length + CJK_FACES.length === 8],
+  ['nine faces declared (six Anthropic + two CJK fallbacks + Geist Mono)', FONT_FACES.length + CJK_FACES.length + OCEAN_FACES.length === 9],
   // THE LICENCE RULE. What may ship is the redistributable subset; the six
   // Anthropic web faces have no redistribution grant and must resolve through
   // `local()` instead of riding in the published bundle.
   ['every shippable face is inlined in the artifact', inlined === SHIPPED_FACES.length],
   ['no restricted face is redistributed', leaked.length === 0],
   ['every face carries a redistribution classification',
-    FONT_FACES.concat(CJK_FACES).every(function (face) { return typeof face.redistributable === 'boolean' })],
+    FONT_FACES.concat(CJK_FACES, OCEAN_FACES).every(function (face) { return typeof face.redistributable === 'boolean' })],
   // The package ships the faces ONE way. This check used to assert that `files`
   // included `fonts`, on the theory that an installed plugin would otherwise lose
   // them. That theory was wrong: the shipped bundle inlines the shippable faces

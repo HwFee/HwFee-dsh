@@ -125,8 +125,12 @@ import {
 import { LOCALE_NS, en as EN_STRINGS, zh as ZH_STRINGS, makeT, makeTranslator } from './locales.js'
 import {
   LINE_LIMIT, MAX_TOKEN_DIFF_CHARS, createDiffView, buildDiffModel, buildHunk,
-  decorateHunk, diffTokens, diffText, displayPath, baseName,
+  decorateHunk, diffTokens, diffText, displayPath, baseName, shortenWorkspacePaths,
 } from './diffview.js'
+import {
+  createNativeReadPathMarker, parseReadErrorPath,
+} from './native-read-paths.js'
+import { noteSessionCwd, knownSessionCwd } from './tool-model.js'
 import { TOKEN_KINDS, languageForPath, scanTokens, scanLines } from './tokenscan.js'
 import {
   SECTION_NAME, APPEARANCE_SECTION_ID, APPEARANCE_SECTION_ORDER, APPEARANCE_SLOT,
@@ -316,6 +320,11 @@ export const __internals = {
   diffText,
   displayPath,
   baseName,
+  shortenWorkspacePaths,
+  createNativeReadPathMarker,
+  parseReadErrorPath,
+  noteSessionCwd,
+  knownSessionCwd,
   TOKEN_KINDS,
   languageForPath,
   scanTokens,

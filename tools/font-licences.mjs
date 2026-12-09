@@ -91,6 +91,12 @@ export const FONT_FINGERPRINTS = [
   { file: 'NotoSerifSC-Shifted-330.woff2', plugin: 'cds-theme', kind: 'open', bytes: 1280632,
     sha256: '412585bcdef664c613471d9a7622ca6d052bd1bd787e0ceed5d2c4b2e38cb32e',
     prefix96: 'd09GMgABAAAAE4p4ABEAAAAtI5gAE4oPAAIFHwAAAAAAAAAAAAAAAAAAAAAAAAAAGYIKGyAcQgZgP1NUQVQcAIZYEQgKga/+HIGJil0BNgIkA4HcMguB3QgABCAFklQH' },
+  // Geist Mono (latin subset, variable wght 100-900), SIL OFL 1.1. Downloaded
+  // from Google Fonts (fonts.gstatic.com/s/geistmono/v6/…YFrcdmg.woff2) and
+  // inlined for the ASCII ocean canvas only — the upstream demo's monomial.
+  { file: 'GeistMono.woff2', plugin: 'cds-theme', kind: 'open', bytes: 23128,
+    sha256: '684ad5b531f81d43c1e8c7038262d5db7cdc1f68006e04d6c7769efa8d33c8cc',
+    prefix96: 'd09GMgABAAAAAFpYABQAAAAApxQAAFniAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGoItG5AUHIQqP0hWQVKEPj9NVkFSPAZgP1NUQVSBOACFEC9+EQgK8mTbBQuEEgAw' },
 ]
 
 /** The faces whose bytes must never leave this machine. */

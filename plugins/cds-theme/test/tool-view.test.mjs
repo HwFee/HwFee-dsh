@@ -413,6 +413,79 @@ test('grep renders grouped hits with file line numbers and no match-count capsul
     'glob shares the search view, so its header line is capsule-free too')
 })
 
+test('grep and glob display workspace-relative paths while opening the originals', function () {
+  let opened = []
+  const openFile = function (path) { opened.push(path) }
+  const block = settled('grep', { pattern: 'needle', path: 'C:/work/src' }, ['src/a.ts:2:needle'], {
+    meta: {
+      shape: 'matches',
+      files: [{ path: 'C:/work/src/a.ts', matches: [{ lineNumber: 2, line: 'const needle = 1' }] }],
+      truncated: false,
+      total: 1,
+    },
+  })
+  const tree = render('grep', block, { openFile })
+  assert.ok(!flat(tree).includes('C:/work'), 'no absolute workspace path survives anywhere in the card')
+  assert.ok(flat(tree).includes('needle · src'), 'the header summary carries the relative search directory')
+  assert.ok(flat(tree).includes('src/a.ts'), 'a hit file displays relative to the workspace')
+  const hitButton = findAll(tree, function (node) {
+    return node.props !== undefined && node.props.className === 'dct-path dct-path-button' && flat(node) === 'src/a.ts'
+  })[0]
+  assert.ok(hitButton !== undefined, 'the hit path is still a button')
+  hitButton.props.onClick({ stopPropagation: function () {} })
+  assert.deepEqual(opened, ['C:/work/src/a.ts'], 'the click opens the authored path, not the shortened label')
+
+  const outside = render('glob', settled('glob', { pattern: '**/*.ts', path: 'C:/elsewhere/proj' }, ['a.ts'], {
+    meta: { shape: 'paths', paths: ['C:/elsewhere/proj/a.ts'], truncated: false, total: 1 },
+  }))
+  assert.ok(flat(outside).includes('C:/elsewhere/proj'),
+    'outside the workspace the absolute path stays — it is the identification')
+})
+
+test('a failed search keeps its normal header red and shows the error once, shortened', function () {
+  const tree = render('grep', settled('grep', { pattern: 'needle', path: 'C:/work/src' },
+    ['Error: cannot read "C:/work/src/a.js": not found'], { isError: true }))
+  assert.equal(findAll(tree, hasProp(TOOL_CARD_ATTR))[0].props['data-state'], 'error',
+    'the failure state turns the header line red')
+  const head = findAll(tree, hasProp(TOOL_HEAD_ATTR))[0]
+  assert.ok(flat(head).includes('needle · src'), 'the header still names the search, not the error')
+  assert.ok(!flat(head).includes('cannot read'), 'the error sentence never enters the header')
+  const output = findAll(tree, hasProp(TOOL_RESPOND_ATTR))
+  assert.equal(output.length, 1)
+  assert.equal(flat(output[0]), 'Error: cannot read "src/a.js": not found',
+    'the expanded body is the one place the error is spelled out, workspace-relative')
+})
+
+test('a failed edit names the relative file in a red header and shortens its error body', function () {
+  const tree = render('edit', settled('edit', { file_path: 'C:/work/src/a.js' },
+    ['Error: cannot read "C:/work/src/a.js": not found'], { isError: true }))
+  assert.ok(flat(tree).includes('编辑失败 src/a.js'), 'the header names the file, relatively')
+  assert.ok(!flat(tree).includes('C:/work'), 'no absolute workspace path survives in header or body')
+  assert.ok(flat(tree).includes('Error: cannot read "src/a.js": not found'),
+    'the body carries the error once, shortened')
+  const refined = buildCssFor(sanitize({}))
+  assert.ok(refined.includes('[data-cds-diffrow][data-state="error"] [data-cds-diffrow-head]'),
+    'and the failed header is the red one')
+})
+
+test('owned summaries carry the middot separator the native rows use', function () {
+  const withSummary = render('bash', settled('bash',
+    { command: 'echo hi', description: 'Check', workdir: 'src' }, ['hi']))
+  const seps = findAll(withSummary, function (node) {
+    return node.props !== undefined && node.props.className === 'dct-tool-sep'
+  })
+  assert.equal(seps.length, 1, 'title and summary are separated like the host rows')
+  assert.equal(flat(seps[0]), '·')
+  const bare = render('bash', settled('bash', { command: 'echo hi', description: 'Check' }, ['hi']))
+  assert.equal(findAll(bare, function (node) {
+    return node.props !== undefined && node.props.className === 'dct-tool-sep'
+  }).length, 0, 'no dangling separator when there is no summary')
+  const refined = buildCssFor(sanitize({}))
+  assert.ok(refined.includes('.dct-tool-sep {'), 'the separator has its rule inside refine')
+  assert.ok(!buildCssFor(sanitize({ refine: false })).includes('.dct-tool-sep'),
+    'and it leaves with the owned cards when refine is off')
+})
+
 test('todo_write hides the redundant ack line on success and keeps error output', function () {
   const okTree = render('todo_write', settled('todo_write', {
     todos: [{ content: 'Step 1', status: 'completed' }, { content: 'Step 2', status: 'in_progress' }],
@@ -707,6 +780,21 @@ test('the native read card gets four-sided breathing room (no owned read view)',
   assert.ok(refined.includes('font-variant-numeric: tabular-nums'))
   assert.ok(refined.includes('[data-slot="tool.call.toolview"] [data-read] [class*="_expand_"]'))
   assert.ok(refined.includes('calc(var(--dsl-read-gutter) + 12px)'))
+})
+
+test('a failed native read header line is red, inside refine only', function () {
+  const refined = buildCssFor(sanitize({}))
+  assert.ok(refined.includes('[data-tool="read"][data-state="error"] [data-disclosure-row]'),
+    'the native read failure header takes the error colour')
+  assert.ok(refined.includes('[data-tool="read_image"][data-state="error"] [data-disclosure-row]'),
+    'read_image shares the read-family row, so it shares the rule')
+  const ruleStart = refined.indexOf('[data-slot="tool.call.toolview"] [data-tool="read"][data-state="error"] [data-disclosure-row],')
+  const rule = refined.slice(ruleStart, refined.indexOf('}', ruleStart))
+  assert.ok(rule.includes('color: var(--dsw-alias-state-error-primary) !important;'),
+    'the whole header line — title, separator, summary — is the error token')
+  const plain = buildCssFor(sanitize({ refine: false }))
+  assert.ok(!plain.includes('[data-tool="read"][data-state="error"]'),
+    'refine=false releases the native read header with the rest of the component half')
 })
 
 test('the header title stays bounded and the summary yields first; body-actions wins cascade', function () {

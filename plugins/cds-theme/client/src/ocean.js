@@ -679,6 +679,17 @@ export function createHeroOcean(options) {
       const computed = view.getComputedStyle(canvas)
       if (computed && computed.fontFamily) renderer.setFontFamily(computed.fontFamily)
     }
+    // Canvas text cannot trigger a webfont load (upstream `engine.ts` does
+    // the same): once Geist Mono arrives, repaint — under reduced motion the
+    // single settled frame is the only paint there will ever be, so without
+    // this it would be frozen in the fallback face.
+    if (doc && doc.fonts && typeof doc.fonts.load === 'function' && renderer.fontFamily) {
+      try {
+        doc.fonts.load('600 16px ' + renderer.fontFamily).then(function () {
+          if (started && reduceMotion && isHero()) draw()
+        }, function () {})
+      } catch (error) { /* fonts API unavailable: the loop paints anyway */ }
+    }
     world = null
     paletteDirty = true
   }
