@@ -573,6 +573,11 @@ function toolRowsRules() {
     '[data-slot="tool.call.toolview"] [data-disclosure-row] {',
     '  min-height: 24px;',
     '}',
+    '[data-chat-flow-kind="turn-process"] :focus-visible,',
+    '[data-disclosure-header] :focus-visible,',
+    '[data-disclosure-row]:focus-visible {',
+    '  border-radius: var(--dsw-radius-sm, 6px);',
+    '}',
     // THE ROW OWNS THE TRAILING CORNER. The copy rail below is absolutely
     // positioned, so it resolves against the nearest POSITIONED ancestor — and
     // that used to be the payload card, not the row. Two host rules make the
@@ -981,7 +986,7 @@ function toolRowsRules() {
     '}',
     // Remove outer container double-padding on [data-read] so inner _body_ owns the card inset alone.
     '[data-conversation-content] [data-slot="tool.call.toolview"] [class*="_bodyWrap"] > [data-read] {',
-    '  padding: 0;',
+    '  padding: 0 !important;',
     '}',
     // THE COPY CONTROL, AS THE REFERENCE ACTUALLY RENDERS IT.
     //
@@ -1457,7 +1462,7 @@ function diffCardRules() {
     // is the whole point of the full-bleed rows below.
     '  padding: 8px 0;',
     '  overflow: auto;',
-    // Full-bleed diff rows need no extra outline around the card.
+    '  border: .5px solid var(--dsw-alias-border-l2);',
     '  border-radius: var(--dsw-radius-lg);',
     // One step off the code surface, same as the host cards: the frame rule that
     // tints _bodyWrap > * never reaches this card because we render it.

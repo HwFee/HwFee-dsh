@@ -547,8 +547,35 @@ export function diffTokens(before, after) {
  *          one token list and one mark per row; a mark is `{ all: true }` or
  *          `{ indexes: Set<number> }`, and null marks nothing
  */
+/**
+ * Split `plain` tokens into word, whitespace, and punctuation chunks so unknown
+ * file extensions (`.txt`, `.py`, `.yaml`, `.sh`, etc.) still get localized
+ * inline emphasis runs instead of highlighting the entire line as one token.
+ */
+export function splitPlainTokens(tokens) {
+  const out = []
+  for (const token of tokens) {
+    if (token.kind !== 'plain' || token.text.length <= 1) {
+      out.push(token)
+      continue
+    }
+    const parts = token.text.match(/[A-Za-z0-9_$\u0080-\uffff]+|[ \t]+|[^A-Za-z0-9_$\u0080-\uffff \t]/g)
+    if (!parts) {
+      out.push(token)
+      continue
+    }
+    for (const part of parts) out.push({ text: part, kind: 'plain' })
+  }
+  return out
+}
+
 export function decorateHunk(hunk) {
   const tokens = scanLines(hunk.rows.map((row) => row.text), hunk.language)
+  if (hunk.language === 'plain') {
+    for (let i = 0; i < hunk.rows.length; i += 1) {
+      if (hunk.rows[i].pair !== null) tokens[i] = splitPlainTokens(tokens[i])
+    }
+  }
   const marks = hunk.rows.map(() => null)
   for (let i = 0; i < hunk.rows.length; i += 1) {
     const row = hunk.rows[i]
@@ -626,11 +653,14 @@ export function createDiffView({ React }) {
     const isMarked = function (at) {
       return mark !== null && mark.all !== true && mark.indexes !== undefined && mark.indexes.has(at)
     }
+    const isSpaceBridge = function (at) {
+      return tokens[at] !== undefined && /^[ \t]+$/.test(tokens[at].text) && isMarked(at + 1)
+    }
     const spans = []
     for (let at = 0; at < tokens.length;) {
       if (isMarked(at)) {
         let end = at + 1
-        while (end < tokens.length && isMarked(end)) end += 1
+        while (end < tokens.length && (isMarked(end) || isSpaceBridge(end))) end += 1
         const inner = []
         for (let index = at; index < end; index += 1) {
           inner.push(h('span', { key: index, 'data-cds-tok': tokens[index].kind }, tokens[index].text))

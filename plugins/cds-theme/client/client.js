@@ -4580,11 +4580,9 @@ window.__ModuleLoader__.load({
       font-weight: 600;
     }
     .dct-tool-summary {
-      /* Yield before the title does \u2014 unconditionally. flex: 1 1 0 gives the
-         summary a zero basis and lets it absorb (and truncate) whatever space
-         the title, spinner and capsule leave behind, so a long workdir or
-         pattern never competes with the tool name for the same row. */
-      flex: 1 1 0;
+      /* Yield before the title does, and do not push status capsules to the far
+         right edge so every card shares the same compact header rhythm. */
+      flex: 0 10000 auto;
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -4636,7 +4634,7 @@ window.__ModuleLoader__.load({
       padding: 8px 12px;
       border: 0;
       border-radius: 8px;
-      background: color-mix(in srgb, var(--dsw-alias-markdown-code-block, var(--dsw-alias-bg-base)) 96%, var(--dsw-alias-label-primary, #1f1f1f));
+      background: color-mix(in srgb, var(--cds-card-surface, var(--dsw-alias-markdown-code-block, var(--dsw-alias-bg-base))) 97%, var(--dsw-alias-label-primary, #1f1f1f));
       color: var(--dsw-alias-label-primary);
       font: var(--dsw-font-markdown-code-block-small, 12px/1.6 var(--ds-font-family-code));
       font-family: var(--ds-font-family-code) !important;
@@ -4652,7 +4650,7 @@ window.__ModuleLoader__.load({
       border-radius: inherit;
       pointer-events: none;
       box-shadow:
-        inset 0 0 0 1px var(--dsw-alias-border-l1),
+        inset 0 0 0 1px var(--dsw-alias-border-l2),
         inset 0 0 0 1px var(--cds-card-surface, var(--dsw-alias-bg-base));
     }
     .dct-tool-request[data-inspect] > *:not(.dct-tool-actions),
@@ -5429,6 +5427,11 @@ window.__ModuleLoader__.load({
         '[data-slot="tool.call.toolview"] [data-disclosure-row] {',
         "  min-height: 24px;",
         "}",
+        '[data-chat-flow-kind="turn-process"] :focus-visible,',
+        "[data-disclosure-header] :focus-visible,",
+        "[data-disclosure-row]:focus-visible {",
+        "  border-radius: var(--dsw-radius-sm, 6px);",
+        "}",
         // THE ROW OWNS THE TRAILING CORNER. The copy rail below is absolutely
         // positioned, so it resolves against the nearest POSITIONED ancestor — and
         // that used to be the payload card, not the row. Two host rules make the
@@ -5837,7 +5840,7 @@ window.__ModuleLoader__.load({
         "}",
         // Remove outer container double-padding on [data-read] so inner _body_ owns the card inset alone.
         '[data-conversation-content] [data-slot="tool.call.toolview"] [class*="_bodyWrap"] > [data-read] {',
-        "  padding: 0;",
+        "  padding: 0 !important;",
         "}",
         // THE COPY CONTROL, AS THE REFERENCE ACTUALLY RENDERS IT.
         //
@@ -6236,7 +6239,7 @@ window.__ModuleLoader__.load({
         // is the whole point of the full-bleed rows below.
         "  padding: 8px 0;",
         "  overflow: auto;",
-        // Full-bleed diff rows need no extra outline around the card.
+        "  border: .5px solid var(--dsw-alias-border-l2);",
         "  border-radius: var(--dsw-radius-lg);",
         // One step off the code surface, same as the host cards: the frame rule that
         // tints _bodyWrap > * never reaches this card because we render it.
@@ -7174,6 +7177,7 @@ window.__ModuleLoader__.load({
       "tool.search.path": "path",
       "tool.search.include": "include",
       "tool.search.count": "{count} matches",
+      "tool.search.countOne": "{count} match",
       "tool.search.none": "No matches",
       "tool.sendMessage": "Send message",
       "tool.message.to": "to",
@@ -7184,6 +7188,7 @@ window.__ModuleLoader__.load({
       "tool.web.query": "query",
       "tool.web.url": "url",
       "tool.web.sources": "{count} sources",
+      "tool.web.sourcesOne": "{count} source",
       "tool.todo": "Update todos",
       "tool.todo.progress": "{done}/{total} done",
       "tool.copied": "Copied",
@@ -7263,6 +7268,7 @@ window.__ModuleLoader__.load({
       "tool.search.path": "\u8DEF\u5F84",
       "tool.search.include": "\u5305\u542B",
       "tool.search.count": "{count} \u5904\u547D\u4E2D",
+      "tool.search.countOne": "{count} \u5904\u547D\u4E2D",
       "tool.search.none": "\u6CA1\u6709\u547D\u4E2D",
       "tool.sendMessage": "\u53D1\u9001\u6D88\u606F",
       "tool.message.to": "\u6536\u4EF6\u4EBA",
@@ -7273,6 +7279,7 @@ window.__ModuleLoader__.load({
       "tool.web.query": "\u67E5\u8BE2",
       "tool.web.url": "\u94FE\u63A5",
       "tool.web.sources": "{count} \u4E2A\u6765\u6E90",
+      "tool.web.sourcesOne": "{count} \u4E2A\u6765\u6E90",
       "tool.todo": "\u66F4\u65B0\u5F85\u529E",
       "tool.todo.progress": "\u5B8C\u6210 {done}/{total}",
       "tool.copied": "\u5DF2\u590D\u5236",
@@ -10228,8 +10235,29 @@ window.__ModuleLoader__.load({
       }
       return { del, add };
     }
+    function splitPlainTokens(tokens) {
+      const out = [];
+      for (const token of tokens) {
+        if (token.kind !== "plain" || token.text.length <= 1) {
+          out.push(token);
+          continue;
+        }
+        const parts = token.text.match(/[A-Za-z0-9_$\u0080-\uffff]+|[ \t]+|[^A-Za-z0-9_$\u0080-\uffff \t]/g);
+        if (!parts) {
+          out.push(token);
+          continue;
+        }
+        for (const part of parts) out.push({ text: part, kind: "plain" });
+      }
+      return out;
+    }
     function decorateHunk(hunk) {
       const tokens = scanLines(hunk.rows.map((row) => row.text), hunk.language);
+      if (hunk.language === "plain") {
+        for (let i = 0; i < hunk.rows.length; i += 1) {
+          if (hunk.rows[i].pair !== null) tokens[i] = splitPlainTokens(tokens[i]);
+        }
+      }
       const marks = hunk.rows.map(() => null);
       for (let i = 0; i < hunk.rows.length; i += 1) {
         const row = hunk.rows[i];
@@ -10264,11 +10292,14 @@ window.__ModuleLoader__.load({
         const isMarked = function(at) {
           return mark !== null && mark.all !== true && mark.indexes !== void 0 && mark.indexes.has(at);
         };
+        const isSpaceBridge = function(at) {
+          return tokens[at] !== void 0 && /^[ \t]+$/.test(tokens[at].text) && isMarked(at + 1);
+        };
         const spans = [];
         for (let at = 0; at < tokens.length; ) {
           if (isMarked(at)) {
             let end = at + 1;
-            while (end < tokens.length && isMarked(end)) end += 1;
+            while (end < tokens.length && (isMarked(end) || isSpaceBridge(end))) end += 1;
             const inner = [];
             for (let index = at; index < end; index += 1) {
               inner.push(h("span", { key: index, "data-cds-tok": tokens[index].kind }, tokens[index].text));
@@ -11002,6 +11033,9 @@ window.__ModuleLoader__.load({
       }
       return items;
     }
+    function isTodoReceipt(text) {
+      return typeof text === "string" && /^Updated todo list(?::[^\n]*)?$/i.test(text.trim());
+    }
 
     // client/src/tool-views.js
     function createToolViewEntries({ React: React2 }) {
@@ -11101,7 +11135,7 @@ window.__ModuleLoader__.load({
         const state = toolState(block);
         const meta = searchMeta(block);
         const total = meta === null ? null : meta.total;
-        const status = total === null ? "" : t("tool.search.count", { count: total });
+        const status = total === null ? "" : total === 1 ? t("tool.search.countOne", { count: 1 }) : t("tool.search.count", { count: total });
         const title = toolName === "grep" ? t("tool.grep") : t("tool.glob");
         const summary = [pattern, path].filter(Boolean).join(" \xB7 ");
         const request = h(
@@ -11222,7 +11256,7 @@ window.__ModuleLoader__.load({
         const queries = Array.isArray(args.queries) ? args.queries.filter((query) => typeof query === "string" && query !== "") : [];
         const url = typeof args.url === "string" ? args.url : "";
         const meta = webMeta(block, toolName);
-        const status = meta === null ? "" : meta.kind === "search" ? t("tool.web.sources", { count: meta.sources.length }) : String(meta.statusCode);
+        const status = meta === null ? "" : meta.kind === "search" ? meta.sources.length === 1 ? t("tool.web.sourcesOne", { count: 1 }) : t("tool.web.sources", { count: meta.sources.length }) : String(meta.statusCode);
         const title = toolName === "web_search" ? t("tool.webSearch") : t("tool.webFetch");
         const summary = toolName === "web_search" ? queries.join(", ") : url;
         let request;
@@ -11314,6 +11348,8 @@ window.__ModuleLoader__.load({
             h("span", { className: "dct-todo-text" }, item.content)
           );
         }));
+        const rawOutput = isSettled(block) ? resultText2(block) : "";
+        const output = isSettled(block) && (block.isError || !isTodoReceipt(rawOutput)) ? outputOf(rawOutput) : null;
         return h(ToolCard, {
           toolName: props.toolName,
           title: t("tool.todo"),
@@ -11321,12 +11357,12 @@ window.__ModuleLoader__.load({
           state,
           expanded: disclosure.expanded === true,
           toggle: disclosure.toggle,
-          expandable: request !== null || isSettled(block) && resultText2(block) !== "",
+          expandable: request !== null || output !== null,
           status,
           statusTone: "neutral",
           request,
           copyText: items === null ? "" : items.map((item) => item.content).join("\n"),
-          output: isSettled(block) ? outputOf(resultText2(block)) : null,
+          output,
           inspect: props.inspect,
           copyLabel: t("tool.copy"),
           copiedLabel: t("tool.copied"),

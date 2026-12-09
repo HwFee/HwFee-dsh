@@ -557,3 +557,26 @@ test('an unreadable block degrades to an empty card instead of throwing', functi
     assert.doesNotThrow(function () { render(block, { t }) })
   }
 })
+
+test('plain-text files (.txt) get word-level inline emphasis and merge adjacent changed tokens', function () {
+  const tree = render({
+    kind: 'tool-result',
+    callId: 'c-plain',
+    call: { name: 'edit', argsRaw: '{}' },
+    meta: {
+      diffs: [{
+        path: 'C:\\tmp\\probe.txt',
+        oldText: 'alpha: foo bar(10) + keep + oldEnd',
+        newText: 'alpha: baz qux(20) + keep + newEnd',
+        oldStart: 15,
+        newStart: 15,
+      }],
+    },
+    content: [],
+  })
+  const rows = findAll(tree, 'data-cds-diff-row')
+  const delRuns = findAll(rows[0], 'data-cds-tok-diff').map(flat)
+  const addRuns = findAll(rows[1], 'data-cds-tok-diff').map(flat)
+  assert.deepEqual(delRuns, ['foo bar', '10', 'oldEnd'])
+  assert.deepEqual(addRuns, ['baz qux', '20', 'newEnd'])
+})

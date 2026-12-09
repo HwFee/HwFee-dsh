@@ -374,3 +374,8 @@ export function todoItems(block) {
   return items
 }
 
+/** Whether a settled `todo_write` result is only the host's redundant ack line. */
+export function isTodoReceipt(text) {
+  return typeof text === 'string' && /^Updated todo list(?::[^\n]*)?$/i.test(text.trim())
+}
+

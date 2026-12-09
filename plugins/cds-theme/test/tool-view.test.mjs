@@ -31,7 +31,7 @@ import {
   TOOL_RESPOND_ATTR,
   TOOL_STATUS_ATTR,
 } from '../client/src/tool-card.js'
-import { makeTranslator, zh } from '../client/src/locales.js'
+import { makeT, makeTranslator, zh } from '../client/src/locales.js'
 import { buildCssFor } from '../client/src/styles.js'
 import { sanitize } from '../client/src/constants.js'
 
@@ -102,7 +102,7 @@ function render(key, block, options) {
     useDisclosure: function useDisclosure() {
       return { expanded: config.expanded !== false, toggle: function toggle() {} }
     },
-    t: function t(key2, params) { return makeTranslator(zh)(key2, params) },
+    t: config.t || function t(key2, params) { return makeTranslator(zh)(key2, params) },
   })
 }
 
@@ -283,6 +283,22 @@ test('grep renders grouped hits with file line numbers and a match count', funct
   assert.equal(findAll(tree, function (node) {
     return node.props !== undefined && node.props.className === 'dct-search-number'
   }).length, 1)
+
+  const enTree = render('grep', block, { t: makeT(undefined) })
+  assert.ok(flat(enTree).includes('1 match') && !flat(enTree).includes('1 matches'))
+})
+
+test('todo_write hides the redundant ack line on success and keeps error output', function () {
+  const okTree = render('todo_write', settled('todo_write', {
+    todos: [{ content: 'Step 1', status: 'completed' }, { content: 'Step 2', status: 'in_progress' }],
+  }, ['Updated todo list: 0 pending, 1 in progress, 1 completed.']))
+  assert.equal(findAll(okTree, hasProp(TOOL_RESPOND_ATTR)).length, 0)
+  assert.ok(!flat(okTree).includes('Updated todo list'))
+
+  const errTree = render('todo_write', settled('todo_write', {
+    todos: [{ content: 'Step 1', status: 'pending' }],
+  }, ['Validation failed'], { isError: true }))
+  assert.equal(flat(findAll(errTree, hasProp(TOOL_RESPOND_ATTR))[0]), 'Validation failed')
 })
 
 test('send_message renders a message envelope with one recipient capsule', function () {
@@ -457,6 +473,11 @@ test('the tool-card rules follow the refine switch and are absent when disabled'
 test('the native read card gets four-sided breathing room (no owned read view)', function () {
   const refined = buildCssFor(sanitize({}))
   assert.ok(refined.includes('[data-conversation-content] [data-slot="tool.call.toolview"] [class*="_bodyWrap"] > [data-read]'))
+  const outerRule = refined.slice(
+    refined.indexOf('[data-conversation-content] [data-slot="tool.call.toolview"] [class*="_bodyWrap"] > [data-read] {'),
+    refined.indexOf('[data-conversation-content] [data-slot="tool.call.toolview"] [class*="_bodyWrap"] > [data-read] {') + 160,
+  )
+  assert.ok(outerRule.includes('padding: 0 !important'), 'outer [data-read] wrapper must defeat the 6-class :not() selector')
   assert.ok(refined.includes('[data-slot="tool.call.toolview"] [data-read] > [class*="_body_"]'))
   assert.ok(refined.includes('padding: 8px 14px 10px 10px !important'), 'the inner body owns balanced padding alone')
   assert.ok(refined.includes('[data-slot="tool.call.toolview"] [data-read] [class*="_line_"]'))
@@ -474,9 +495,8 @@ test('the header title stays bounded and the summary yields first; body-actions 
   assert.ok(titleRule.includes('min-width: 0'))
   assert.ok(!titleRule.includes('flex: none'), 'flex: none overflows long Bash titles past the header')
   const summaryRule = refined.slice(refined.indexOf('.dct-tool-summary {'), refined.indexOf('.dct-tool-status {'))
-  assert.ok(summaryRule.includes('flex: 1 1 0'), 'the summary absorbs the overflow and ellipsises itself')
+  assert.ok(summaryRule.includes('flex: 0 10000 auto'), 'summary stays compact beside the title so capsules sit uniformly')
   assert.ok(summaryRule.includes('min-width: 0'), 'the summary may actually shrink to ellipsise')
-  assert.ok(!summaryRule.includes('flex: 0 3 auto'), 'the old proportional shrink must not come back')
   assert.ok(refined.indexOf('.dct-tool-actions.dct-tool-body-actions {') > refined.indexOf('.dct-tool-actions {'),
     'body-actions must appear after .dct-tool-actions to win the cascade')
 })

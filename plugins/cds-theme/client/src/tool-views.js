@@ -38,6 +38,7 @@ import {
   argsObject,
   firstLine,
   isSettled,
+  isTodoReceipt,
   parseExitStatus,
   parseMessageReceipt,
   resultText,
@@ -168,7 +169,8 @@ export function createToolViewEntries({ React }) {
     const state = toolState(block)
     const meta = searchMeta(block)
     const total = meta === null ? null : meta.total
-    const status = total === null ? '' : t('tool.search.count', { count: total })
+    const status = total === null ? ''
+      : total === 1 ? t('tool.search.countOne', { count: 1 }) : t('tool.search.count', { count: total })
     const title = toolName === 'grep' ? t('tool.grep') : t('tool.glob')
     const summary = [pattern, path].filter(Boolean).join(' · ')
     const request = h('div', { className: 'dct-search-request' },
@@ -297,7 +299,9 @@ export function createToolViewEntries({ React }) {
     const status = meta === null
       ? ''
       : meta.kind === 'search'
-        ? t('tool.web.sources', { count: meta.sources.length })
+        ? (meta.sources.length === 1
+          ? t('tool.web.sourcesOne', { count: 1 })
+          : t('tool.web.sources', { count: meta.sources.length }))
         : String(meta.statusCode)
     const title = toolName === 'web_search' ? t('tool.webSearch') : t('tool.webFetch')
     const summary = toolName === 'web_search' ? queries.join(', ') : url
@@ -377,6 +381,10 @@ export function createToolViewEntries({ React }) {
         h('span', { className: 'dct-todo-check', 'aria-hidden': 'true' }, item.status === 'completed' ? '✓' : item.status === 'in_progress' ? '◐' : '○'),
         h('span', { className: 'dct-todo-text' }, item.content))
     }))
+    const rawOutput = isSettled(block) ? resultText(block) : ''
+    const output = isSettled(block) && (block.isError || !isTodoReceipt(rawOutput))
+      ? outputOf(rawOutput)
+      : null
     return h(ToolCard, {
       toolName: props.toolName,
       title: t('tool.todo'),
@@ -384,12 +392,12 @@ export function createToolViewEntries({ React }) {
       state,
       expanded: disclosure.expanded === true,
       toggle: disclosure.toggle,
-      expandable: request !== null || (isSettled(block) && resultText(block) !== ''),
+      expandable: request !== null || output !== null,
       status,
       statusTone: 'neutral',
       request,
       copyText: items === null ? '' : items.map(item => item.content).join('\n'),
-      output: isSettled(block) ? outputOf(resultText(block)) : null,
+      output,
       inspect: props.inspect,
       copyLabel: t('tool.copy'),
       copiedLabel: t('tool.copied'),
