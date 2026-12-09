@@ -4569,17 +4569,24 @@ window.__ModuleLoader__.load({
       .dct-tool-chevron { transition: none; }
     }
     .dct-tool-title {
-      flex: 0 1 auto;
-      min-width: 0;
+      /* THE TOOL NAME ALWAYS SHOWS IN FULL. flex:none takes the title out of
+         the shrink pool entirely: a long summary (a grep pattern plus its path,
+         a workdir) ellipsises ITSELF instead of squeezing the title down to a
+         single letter. The ellipsis below is only the safety valve for a title
+         longer than the whole row, never the normal path. */
+      flex: none;
+      max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
       font-weight: 600;
     }
     .dct-tool-summary {
-      /* Yield before the title does: a long workdir in this slot must ellipsise
-         itself, not squeeze the card's one sentence out of the row. */
-      flex: 0 3 auto;
+      /* Yield before the title does \u2014 unconditionally. flex: 1 1 0 gives the
+         summary a zero basis and lets it absorb (and truncate) whatever space
+         the title, spinner and capsule leave behind, so a long workdir or
+         pattern never competes with the tool name for the same row. */
+      flex: 1 1 0;
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -7152,10 +7159,6 @@ window.__ModuleLoader__.load({
       "tool.bash.running": "Running command",
       "tool.bash.done": "Command",
       "tool.bash.background": "background",
-      "tool.exit.code": "exit code {code}",
-      "tool.exit.none": "no exit code",
-      "tool.exit.signal": "killed by {signal}",
-      "tool.status.failed": "failed",
       "tool.status.stopped": "stopped",
       "tool.copy": "Copy",
       "tool.copyCommand": "Copy command",
@@ -7245,10 +7248,6 @@ window.__ModuleLoader__.load({
       "tool.bash.running": "\u6B63\u5728\u8FD0\u884C\u547D\u4EE4",
       "tool.bash.done": "\u547D\u4EE4",
       "tool.bash.background": "\u540E\u53F0\u8FD0\u884C",
-      "tool.exit.code": "\u9000\u51FA\u7801 {code}",
-      "tool.exit.none": "\u65E0\u9000\u51FA\u7801",
-      "tool.exit.signal": "\u88AB {signal} \u7EC8\u6B62",
-      "tool.status.failed": "\u5931\u8D25",
       "tool.status.stopped": "\u5DF2\u505C\u6B62",
       "tool.copy": "\u590D\u5236",
       "tool.copyCommand": "\u590D\u5236\u547D\u4EE4",
@@ -10929,19 +10928,11 @@ window.__ModuleLoader__.load({
     }
     function terminalStatusLabel(t, state, exitCode, signal, background) {
       if (background === true) return t("tool.bash.background");
-      if (signal !== void 0) return t("tool.exit.signal", { signal });
-      if (exitCode === null) return t("tool.exit.none");
-      if (exitCode !== void 0 && exitCode !== 0) return t("tool.exit.code", { code: exitCode });
       if (state === "stopped") return t("tool.status.stopped");
-      if (state === "error") return t("tool.status.failed");
       return "";
     }
     function terminalStatusTone(state, exitCode, signal) {
       if (state === "stopped") return "warn";
-      if (signal !== void 0) return "error";
-      if (exitCode !== void 0 && exitCode !== 0) return "error";
-      if (exitCode === null) return "error";
-      if (state === "error") return "error";
       return "neutral";
     }
     function searchMeta(block) {

@@ -5,7 +5,8 @@
  *
  *   - `edit`/`write` the tokenised diff card (`diffview.js`, registered by
  *     the same entries list below);
- *   - `bash`/`pwsh` command + exit status (spinner, `$` prompt, one capsule);
+ *   - `bash`/`pwsh` command + bare output; failure is colour-only (a red
+ *     header, no exit-code capsule);
  *   - `grep`/`glob` pattern + grouped hits / path list;
  *   - `send_message` a lightweight message envelope and a parsed receipt;
  *   - `web_search`/`web_fetch` queries, answer and sources;
@@ -97,10 +98,11 @@ export function createToolViewEntries({ React }) {
     let exitCode
     let signal
     if (isSettled(block)) {
-      // The exit tail is stripped and reported in the header capsule whether
-      // or not the host flagged the block as an error: overwriting this with
-      // the raw text on `isError` both hid the code and left the machine
-      // tail sitting at the bottom of the bare output.
+      // The exit tail is stripped whether or not the host flagged the block
+      // as an error: overwriting this with the raw text on `isError` both hid
+      // the failure and left the machine tail sitting at the bottom of the
+      // bare output. The parsed code drives only the red error state below;
+      // it is never rendered as a capsule (the header colour says it).
       const parsed = parseExitStatus(resultText(block))
       output = stripAnsi(parsed.output)
       exitCode = parsed.exitCode

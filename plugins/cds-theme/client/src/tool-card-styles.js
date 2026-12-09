@@ -82,17 +82,24 @@ export function toolCardRules() {
   .dct-tool-chevron { transition: none; }
 }
 .dct-tool-title {
-  flex: 0 1 auto;
-  min-width: 0;
+  /* THE TOOL NAME ALWAYS SHOWS IN FULL. flex:none takes the title out of
+     the shrink pool entirely: a long summary (a grep pattern plus its path,
+     a workdir) ellipsises ITSELF instead of squeezing the title down to a
+     single letter. The ellipsis below is only the safety valve for a title
+     longer than the whole row, never the normal path. */
+  flex: none;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 600;
 }
 .dct-tool-summary {
-  /* Yield before the title does: a long workdir in this slot must ellipsise
-     itself, not squeeze the card's one sentence out of the row. */
-  flex: 0 3 auto;
+  /* Yield before the title does — unconditionally. flex: 1 1 0 gives the
+     summary a zero basis and lets it absorb (and truncate) whatever space
+     the title, spinner and capsule leave behind, so a long workdir or
+     pattern never competes with the tool name for the same row. */
+  flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

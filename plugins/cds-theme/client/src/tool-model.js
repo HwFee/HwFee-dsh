@@ -188,8 +188,9 @@ export function tokenizeShell(command) {
  *
  * `parseExitStatus` mirrors `dsh-client-ui-tool`'s function of the same name:
  * a trailing `\n[exit code: N|null]` or `\n[killed by signal: NAME]` is
- * metadata, never output. The metadata is removed here and surfaced once in
- * the header status capsule.
+ * metadata, never output. The metadata is removed here; it is used only to
+ * derive the error state (a red header) and is deliberately NOT displayed —
+ * the reader asked for colour alone, and the code stays in the trajectory.
  *
  * A git-bash style first line (`[gitbash · C:/…/bash.exe] exit 0`) is also
  * recognised: it is the interpreter banner the model needs but the reader does
@@ -274,24 +275,28 @@ export function stripAnsi(text) {
   return typeof text !== 'string' ? '' : text.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, '')
 }
 
-/** Format the one status-capsule label for a terminal-like card. */
+/**
+ * Format the one status-capsule label for a terminal-like card.
+ *
+ * FAILURE IS COLOUR-ONLY. A non-zero exit, a null exit or a signal all turn
+ * the header red (the `error` state, derived in the view from the same
+ * parsed metadata) and nothing more: no capsule repeats the exit code the
+ * reader can see in the trajectory. The capsule survives only for facts
+ * colour cannot say — that the run is in the background, or that it was
+ * stopped rather than finished.
+ *
+ * `exitCode` and `signal` stay in the signature so callers keep passing the
+ * parsed metadata they already compute for the state derivation.
+ */
 export function terminalStatusLabel(t, state, exitCode, signal, background) {
   if (background === true) return t('tool.bash.background')
-  if (signal !== undefined) return t('tool.exit.signal', { signal })
-  if (exitCode === null) return t('tool.exit.none')
-  if (exitCode !== undefined && exitCode !== 0) return t('tool.exit.code', { code: exitCode })
   if (state === 'stopped') return t('tool.status.stopped')
-  if (state === 'error') return t('tool.status.failed')
   return ''
 }
 
 /** The status tone matching a terminal-like label. */
 export function terminalStatusTone(state, exitCode, signal) {
   if (state === 'stopped') return 'warn'
-  if (signal !== undefined) return 'error'
-  if (exitCode !== undefined && exitCode !== 0) return 'error'
-  if (exitCode === null) return 'error'
-  if (state === 'error') return 'error'
   return 'neutral'
 }
 

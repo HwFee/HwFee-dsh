@@ -3,10 +3,10 @@
  *
  * These are DOM-level assertions on the tree the components return, using the
  * same fake-React harness as `diffview.test.mjs`. They pin the four acceptance
- * points the handoff names: a running spinner lives in normal flow, an exit
- * code appears exactly once (header capsule) and never in the output, search
- * hits render grouped with file line numbers, and a generic tool gets the same
- * three-part shell.
+ * points the handoff names: a running spinner lives in normal flow, a failure
+ * is colour-only (red header, no exit-code capsule) with the marker stripped
+ * from the output, search hits render grouped with file line numbers, and a
+ * generic tool gets the same three-part shell.
  *
  *   node test/tool-view.test.mjs
  */
@@ -213,7 +213,7 @@ test('resultText flattens text blocks and falls back to the structured error', f
 
 // ------------------------------------------------------------- the views
 
-test('bash renders one request card, an in-flow spinner and exactly one exit capsule', function () {
+test('bash renders one request card, an in-flow spinner, and failure as colour only', function () {
   const running = render('bash', started('bash', { command: 'sleep 2', description: 'Waiting for the build' }))
   const spinner = findAll(running, hasProp('data-cds-tool-spinner'))
   assert.equal(spinner.length, 1, 'a running bash row shows one spinner')
@@ -224,8 +224,10 @@ test('bash renders one request card, an in-flow spinner and exactly one exit cap
 
   const done = render('bash', settled('bash', { command: 'echo hi', description: 'Checked the build' }, ['hi\n[exit code: 1]']))
   const capsules = findAll(done, hasProp(TOOL_STATUS_ATTR))
-  assert.equal(capsules.length, 1, 'the exit status appears exactly once')
-  assert.equal(flat(capsules[0]), '退出码 1')
+  assert.equal(capsules.length, 0, 'a failure shows no exit-code capsule — the red header is the whole signal')
+  assert.equal(findAll(done, hasProp(TOOL_CARD_ATTR))[0].props['data-state'], 'error',
+    'a non-zero exit turns the card (and therefore the header) red')
+  assert.ok(!flat(done).includes('退出码'), 'the exit code is never spelled out')
   const output = findAll(done, hasProp(TOOL_RESPOND_ATTR))
   assert.equal(output.length, 1)
   assert.equal(flat(output[0]), 'hi', 'the metadata tail is stripped from the bare output')
@@ -235,18 +237,22 @@ test('bash renders one request card, an in-flow spinner and exactly one exit cap
   assert.equal(findAll(done, hasProp(TOOL_CARD_ATTR)).length, 1)
 })
 
-test('bash maps a non-zero exit to the error tone without a second status', function () {
+test('bash maps a non-zero exit to the error state without any status capsule', function () {
+  const running = render('bash', started('bash', { command: 'sleep 1', description: 'Wait', run_in_background: true }))
+  assert.equal(flat(findAll(running, hasProp(TOOL_STATUS_ATTR))[0]), '后台运行',
+    'the background capsule survives: it describes the run mode, not the result')
+
   const done = render('bash', settled('bash', { command: 'false', description: 'Check' }, ['\n[exit code: 2]']))
-  const capsule = findAll(done, hasProp(TOOL_STATUS_ATTR))[0]
-  assert.equal(capsule.props['data-tone'], 'error')
+  assert.equal(findAll(done, hasProp(TOOL_STATUS_ATTR)).length, 0)
+  assert.equal(findAll(done, hasProp(TOOL_CARD_ATTR))[0].props['data-state'], 'error')
   assert.equal(flat(done).includes('Check'), true)
 })
 
-test('bash keeps the exit-code strip on an error block', function () {
+test('bash keeps the exit-code strip on an error block, still capsule-free', function () {
   const tree = render('bash', settled('bash', { command: 'false', description: 'Check' }, ['boom\n[exit code: 1]'], { isError: true }))
-  const capsules = findAll(tree, hasProp(TOOL_STATUS_ATTR))
-  assert.equal(capsules.length, 1)
-  assert.equal(flat(capsules[0]), '退出码 1', 'the tail is reported in the capsule even on isError')
+  assert.equal(findAll(tree, hasProp(TOOL_STATUS_ATTR)).length, 0,
+    'even an isError failure is colour-only')
+  assert.equal(findAll(tree, hasProp(TOOL_CARD_ATTR))[0].props['data-state'], 'error')
   const output = findAll(tree, hasProp(TOOL_RESPOND_ATTR))
   assert.equal(flat(output[0]), 'boom', 'the tail must not survive in the bare output')
   assert.ok(!flat(tree).includes('[exit code: 1]'))
@@ -458,4 +464,15 @@ test('the native read card gets four-sided breathing room (no owned read view)',
   assert.ok(refined.includes('font-variant-numeric: tabular-nums'))
   assert.ok(refined.includes('[data-slot="tool.call.toolview"] [data-read] [class*="_expand_"]'))
   assert.ok(refined.includes('calc(var(--dsl-read-gutter) + 14px)'))
+})
+
+test('the header title never shrinks; the summary yields first', function () {
+  const refined = buildCssFor(sanitize({}))
+  const titleRule = refined.slice(refined.indexOf('.dct-tool-title {'), refined.indexOf('.dct-tool-summary {'))
+  assert.ok(titleRule.includes('flex: none'), 'the tool name is out of the shrink pool and always shows in full')
+  assert.ok(!titleRule.includes('flex: 0 1 auto'), 'the old shrinkable title must not come back')
+  const summaryRule = refined.slice(refined.indexOf('.dct-tool-summary {'), refined.indexOf('.dct-tool-status {'))
+  assert.ok(summaryRule.includes('flex: 1 1 0'), 'the summary absorbs the overflow and ellipsises itself')
+  assert.ok(summaryRule.includes('min-width: 0'), 'the summary may actually shrink to ellipsise')
+  assert.ok(!summaryRule.includes('flex: 0 3 auto'), 'the old proportional shrink must not come back')
 })
