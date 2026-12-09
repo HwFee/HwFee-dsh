@@ -517,9 +517,9 @@ export function toolCardRules() {
 }
 /* Todo: a small plan checklist. The marker is a CSS-drawn 14px circle --
    hollow ring when pending, a ring with a centre dot while in progress, a
-   filled disc with a tick when completed -- so all three share one geometry
-   instead of three unrelated text glyphs at three baselines. The glyph
-   text stays in the DOM (aria-hidden) only to carry the completed tick. */
+   filled disc when completed -- so all three share one geometry instead of
+   three unrelated text glyphs at three baselines. The completed tick is an
+   inline SVG stroke check centred by the flex marker, never a font glyph. */
 .dct-todo-list {
   display: flex;
   flex-direction: column;
@@ -542,10 +542,10 @@ export function toolCardRules() {
   border-radius: 50%;
   border: 1.5px solid color-mix(in srgb, var(--dsw-alias-label-tertiary) 55%, transparent);
   background: transparent;
-  color: transparent;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
+}
+.dct-todo-check svg {
+  display: block;
+  flex: none;
 }
 .dct-todo-item[data-status="completed"] .dct-todo-check {
   border-color: transparent;

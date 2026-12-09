@@ -5002,9 +5002,9 @@ window.__ModuleLoader__.load({
     }
     /* Todo: a small plan checklist. The marker is a CSS-drawn 14px circle --
        hollow ring when pending, a ring with a centre dot while in progress, a
-       filled disc with a tick when completed -- so all three share one geometry
-       instead of three unrelated text glyphs at three baselines. The glyph
-       text stays in the DOM (aria-hidden) only to carry the completed tick. */
+       filled disc when completed -- so all three share one geometry instead of
+       three unrelated text glyphs at three baselines. The completed tick is an
+       inline SVG stroke check centred by the flex marker, never a font glyph. */
     .dct-todo-list {
       display: flex;
       flex-direction: column;
@@ -5027,10 +5027,10 @@ window.__ModuleLoader__.load({
       border-radius: 50%;
       border: 1.5px solid color-mix(in srgb, var(--dsw-alias-label-tertiary) 55%, transparent);
       background: transparent;
-      color: transparent;
-      font-size: 10px;
-      font-weight: 700;
-      line-height: 1;
+    }
+    .dct-todo-check svg {
+      display: block;
+      flex: none;
     }
     .dct-todo-item[data-status="completed"] .dct-todo-check {
       border-color: transparent;
@@ -11432,7 +11432,21 @@ window.__ModuleLoader__.load({
           return h(
             "div",
             { key: index, className: "dct-todo-item", "data-status": item.status },
-            h("span", { className: "dct-todo-check", "aria-hidden": "true" }, item.status === "completed" ? "\u2713" : item.status === "in_progress" ? "\u25D0" : "\u25CB"),
+            h(
+              "span",
+              { className: "dct-todo-check", "aria-hidden": "true" },
+              item.status === "completed" ? h("svg", {
+                width: 12,
+                height: 12,
+                viewBox: "0 0 24 24",
+                fill: "none",
+                stroke: "currentColor",
+                strokeWidth: 3,
+                strokeLinecap: "round",
+                strokeLinejoin: "round",
+                "aria-hidden": "true"
+              }, h("path", { d: "M20 6 9 17l-5-5" })) : null
+            ),
             h("span", { className: "dct-todo-text" }, item.content)
           );
         }));

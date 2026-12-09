@@ -451,6 +451,21 @@ test('todo progress rides a slim header meter instead of a done capsule, and ite
   assert.deepEqual(items.map(function (item) { return item.props['data-status'] }),
     ['completed', 'completed', 'in_progress', 'pending'])
 
+  const doneCheckNode = items[0].children[0]
+  const tickSvgs = findAll(doneCheckNode, function (node) { return node.type === 'svg' })
+  assert.equal(tickSvgs.length, 1, 'a completed marker carries one SVG tick, not a text glyph')
+  assert.equal(tickSvgs[0].props.viewBox, '0 0 24 24')
+  assert.equal(tickSvgs[0].props.stroke, 'currentColor')
+  assert.equal(tickSvgs[0].props.strokeLinecap, 'round')
+  assert.equal(tickSvgs[0].props.strokeLinejoin, 'round')
+  const tickPaths = findAll(doneCheckNode, function (node) { return node.type === 'path' })
+  assert.equal(tickPaths.length, 1)
+  assert.equal(tickPaths[0].props.d, 'M20 6 9 17l-5-5',
+    'the tick is the standard stroked check path, centred by the flex marker')
+  assert.ok(!flat(tree).includes('✓'), 'no font-glyph tick survives anywhere in the card')
+  assert.ok(!flat(tree).includes('◐') && !flat(tree).includes('○'),
+    'the pending/live markers are CSS geometry, not glyphs either')
+
   const allDone = render('todo_write', settled('todo_write', {
     todos: [{ content: 'Step 1', status: 'completed' }, { content: 'Step 2', status: 'completed' }],
   }, ['Updated todo list: 0 pending, 0 in progress, 2 completed.']))

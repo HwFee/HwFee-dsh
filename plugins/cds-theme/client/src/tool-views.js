@@ -379,9 +379,27 @@ export function createToolViewEntries({ React }) {
     // `2/4 done` capsule: the capsule's grey lozenge sat abruptly against
     // the title, while the meter keeps the header rhythm folded or open.
     const progress = total === 0 ? undefined : { ratio: done / total, label: done + '/' + total }
+    // The marker rings/dot are CSS geometry on `.dct-todo-check`; a completed
+    // step additionally carries a real stroked tick (the Lucide `check` path,
+    // round caps/joins, `currentColor`), flex-centred in the disc. A text
+    // `✓` glyph instead renders whatever the font's tick looks like --
+    // heavy, off-centre, and hard to read as anything but a joke at 10px.
     const request = items === null ? null : h('div', { className: 'dct-todo-list' }, items.map(function (item, index) {
       return h('div', { key: index, className: 'dct-todo-item', 'data-status': item.status },
-        h('span', { className: 'dct-todo-check', 'aria-hidden': 'true' }, item.status === 'completed' ? '✓' : item.status === 'in_progress' ? '◐' : '○'),
+        h('span', { className: 'dct-todo-check', 'aria-hidden': 'true' },
+          item.status === 'completed'
+            ? h('svg', {
+              width: 12,
+              height: 12,
+              viewBox: '0 0 24 24',
+              fill: 'none',
+              stroke: 'currentColor',
+              strokeWidth: 3,
+              strokeLinecap: 'round',
+              strokeLinejoin: 'round',
+              'aria-hidden': 'true',
+            }, h('path', { d: 'M20 6 9 17l-5-5' }))
+            : null),
         h('span', { className: 'dct-todo-text' }, item.content))
     }))
     const rawOutput = isSettled(block) ? resultText(block) : ''
