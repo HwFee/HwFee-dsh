@@ -186,9 +186,60 @@ test('row text is tokenised, and the changed token is the one marked', function 
   assert.ok(spans.length > 0, 'the card renders token spans')
   assert.ok(spans.some(function (span) { return span.props['data-cds-tok'] === 'keyword' }))
   assert.ok(spans.some(function (span) { return span.props['data-cds-tok'] === 'number' }))
-  const marked = spans.filter(function (span) { return 'data-cds-tok-diff' in span.props })
+  // The wash is a WRAPPER around the changed run: it carries the diff mark
+  // but no syntax kind, and the token span keeps its kind inside it.
+  const marked = findAll(tree, 'data-cds-tok-diff')
   assert.deepEqual(marked.map(function (span) { return flat(span) }), ['41', '42'])
   assert.deepEqual(marked.map(function (span) { return span.props['data-cds-tok-diff'] }), ['del', 'add'])
+  for (const wrapper of marked) {
+    assert.ok(!('data-cds-tok' in wrapper.props), 'the wrapper itself is not a syntax token')
+    const inner = findAll(wrapper, 'data-cds-tok')
+    assert.equal(inner.length, 1)
+    assert.equal(inner[0].props['data-cds-tok'], 'number', 'syntax colour survives inside the wash')
+  }
+})
+
+test('adjacent changed tokens merge into one emphasis run per row', function () {
+  const tree = render(editBlock({
+    path: 'C:\\work\\src\\a.js',
+    oldText: 'return alpha',
+    newText: 'return beta.gamma',
+  }))
+  const byKind = function (kind) {
+    return findAll(tree, 'data-cds-diff-row').filter(function (row) { return row.props['data-kind'] === kind })
+  }
+  const addRun = findAll(byKind('add')[0], 'data-cds-tok-diff')
+  assert.equal(addRun.length, 1, 'beta, dot and gamma are one adjacent run')
+  assert.equal(flat(addRun[0]), 'beta.gamma')
+  assert.deepEqual(findAll(addRun[0], 'data-cds-tok').map(function (token) { return token.props['data-cds-tok'] }),
+    ['plain', 'punctuation', 'plain'], 'the syntax kinds survive inside the merged run')
+  const delRun = findAll(byKind('del')[0], 'data-cds-tok-diff')
+  assert.equal(delRun.length, 1)
+  assert.equal(flat(delRun[0]), 'alpha')
+})
+
+test('non-adjacent changed tokens stay separate emphasis runs', function () {
+  const tree = render(editBlock({
+    path: 'C:\\work\\src\\a.js',
+    oldText: 'const x = alpha + beta',
+    newText: 'const x = gamma + delta',
+  }))
+  const byKind = function (kind) {
+    return findAll(tree, 'data-cds-diff-row').filter(function (row) { return row.props['data-kind'] === kind })
+  }
+  assert.deepEqual(findAll(byKind('add')[0], 'data-cds-tok-diff').map(flat), ['gamma', 'delta'])
+  assert.deepEqual(findAll(byKind('del')[0], 'data-cds-tok-diff').map(flat), ['alpha', 'beta'])
+})
+
+test('an unpaired whole line carries no per-token emphasis wrapper', function () {
+  const tree = render(editBlock({
+    path: 'C:\\work\\src\\a.js',
+    oldText: null,
+    newText: 'first\nsecond',
+  }))
+  assert.equal(findAll(tree, 'data-cds-tok-diff').length, 0,
+    'the row wash alone signals a wholly new line')
+  assert.ok(findAll(tree, 'data-cds-tok').length > 0, 'syntax tokens still render')
 })
 
 // ------------------------------------------------------- failure / edges

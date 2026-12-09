@@ -137,6 +137,18 @@ test('trace/recovery rules remove footer flow and spare controls from broad card
   assert.match(css,/:not\(\[data-cds-tool-inspect\]\):not\(\[data-cds-search-recovery\]\)/)
   for(const state of [{refine:false},{enabled:false}])assert.ok(!buildCssFor(sanitize(state)).includes('mask: url(\'data:image/svg+xml'))
 })
+test('owned tool cards are left alone by the native chrome scanner',()=>{
+  const s=setup()
+  s.root.setAttribute('data-cds-tool-owned','')
+  const own=el('button',{},'Inspect').append(el('svg'))
+  s.root.append(own)
+  const marker=createToolChromeMarker(s.doc);marker.start()
+  assert.equal(own.hasAttribute(TRACE_ATTR),false,'an owned card must not get a second inspect rail')
+  assert.equal(s.button.hasAttribute(TRACE_ATTR),false,'the whole owned subtree is skipped')
+  assert.equal(s.recovery.hasAttribute(RECOVERY_ATTR),false)
+  marker.stop()
+})
+
 test('copy and inspect are revealed by the SAME hover owner, never one alone',()=>{
   const css=buildCssFor(sanitize({}))
   const rules=[...css.replace(/\/\*[\s\S]*?\*\//g,'').matchAll(/([^{}]+)\{([^{}]*)\}/g)]

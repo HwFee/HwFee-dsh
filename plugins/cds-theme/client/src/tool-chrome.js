@@ -92,10 +92,23 @@ export function createToolChromeMarker(doc) {
         typeof body.getBoundingClientRect !== 'function') return
     const a = copy.getBoundingClientRect(), b = body.getBoundingClientRect()
     if (a.width === 0 && a.height === 0) return
+    // 0.2.2-rc.5's TerminalBlock puts an exit-status capsule between the prompt
+    // and Copy. Seating Inspect 8px left of COPY would land on top of that
+    // capsule, which is the double-badge collision this theme must never draw.
+    // Measure the nearest readable status sibling and sit left of IT instead.
+    let anchorLeft = a.left
+    const blocker = copy.previousElementSibling
+    if (blocker && typeof blocker.getBoundingClientRect === 'function') {
+      const className = typeof blocker.className === 'string' ? blocker.className : ''
+      const text = String(blocker.textContent === undefined || blocker.textContent === null ? '' : blocker.textContent).trim()
+      if (text !== '' && (className.indexOf('status') >= 0 || /exit|code|signal|退出码|信号/i.test(text))) {
+        anchorLeft = Math.min(anchorLeft, blocker.getBoundingClientRect().left)
+      }
+    }
     seats.set(button, ['--cds-trace-top', '--cds-trace-right'].map(name =>
       [name, button.style.getPropertyValue?.(name) || '', button.style.getPropertyPriority?.(name) || '']))
     button.style.setProperty('--cds-trace-top', Math.round(a.top - b.top) + 'px')
-    button.style.setProperty('--cds-trace-right', Math.round(b.right - a.left + 8) + 'px')
+    button.style.setProperty('--cds-trace-right', Math.round(b.right - anchorLeft + 8) + 'px')
     button.dataset.cdsTraceSeated = '1'
   }
 
@@ -107,6 +120,10 @@ export function createToolChromeMarker(doc) {
       next.get(node).set(name, value)
     }
     for (const root of doc.querySelectorAll('[data-tool]')) {
+      // Cards the theme owns already render their own Inspect/Copy pair in the
+      // request card. Scanning them here would re-seat those React buttons as
+      // absolute overlays and duplicate the controls.
+      if (typeof root.hasAttribute === 'function' && root.hasAttribute('data-cds-tool-owned')) continue
       if (!root.closest('[data-slot="tool.call.toolview"]') || !root.closest('[data-conversation-content]')) continue
       for (const copy of copyButtons(root)) put(copy, COPY_ATTR)
       for (const button of root.querySelectorAll('button')) {

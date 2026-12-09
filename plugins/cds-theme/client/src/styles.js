@@ -12,6 +12,7 @@ import { toolChromeRules } from './tool-chrome-styles.js'
 import { sessionPreviewRules } from './session-preview-styles.js'
 import { workspacePreviewRules } from './workspace-preview-styles.js'
 import { changesPreviewRules } from './changes-preview-styles.js'
+import { toolCardRules } from './tool-card-styles.js'
 
 // ------------------------------------------------------------- rationale
 
@@ -399,7 +400,16 @@ function codeRules() {
     '[data-terminal] {',
     '  --dsl-terminal-line-height: 22px !important;',
     '}',
+    // BashRow in 0.2.2-rc.5 gives its terminal card the CSS-Modules class
+    // `cr4P6W_terminal`, NOT the generic `*_terminalBody` local segment the old
+    // rule matched. Without this second hook the theme's 22px above won for the
+    // BashRow card while the primitive draws 18px rows, and the absolute running
+    // dot (centred on --dsl-terminal-line-height / 2) drifts out of the header.
     '[class*="terminalBody"] {',
+    '  --dsl-terminal-line-height: 18px !important;',
+    '}',
+    '[data-tool="bash"] [data-terminal],',
+    '[data-sample="bash"] [data-terminal] {',
     '  --dsl-terminal-line-height: 18px !important;',
     '}',
     // Matrix line 446: code blocks carry `tabular-nums` so digits keep their
@@ -722,11 +732,27 @@ function toolRowsRules() {
     '[data-slot="tool.call.toolview"] [data-read] {',
     '  --dsl-read-gutter: 4ch;',
     '}',
-    // The read rows are `min-height: 1lh` with a themed 19px leading; pinning
-    // the line box keeps a wrapped row from growing a second leading's worth of
-    // slack, which is what made the card look padded out below its content.
+    // BREATHING ROOM INSIDE THE NATIVE READ CARD. The theme hands this card
+    // back to the host (no owned view), so the surface itself must stop
+    // hugging its content: the host body pads the left at 0, the banner is
+    // flattened by the chrome rules, and the number gutter sits hard against
+    // the frame. Four-sided padding on the body, a 14px gutter margin and
+    // an 18px leading put the code at the same optical inset as the diff
+    // and command cards instead of flush against the edges.
+    '[data-slot="tool.call.toolview"] [data-read] > [class*="_body_"] {',
+    '  padding: 10px 16px 12px 12px !important;',
+    '}',
     '[data-slot="tool.call.toolview"] [data-read] [class*="_line_"] {',
-    '  line-height: 16px !important;',
+    '  line-height: 18px !important;',
+    '}',
+    '[data-slot="tool.call.toolview"] [data-read] [class*="_gutter_"] {',
+    '  margin-right: 14px;',
+    '  font-size: 11px;',
+    '  color: var(--dsw-alias-label-caption);',
+    '  font-variant-numeric: tabular-nums;',
+    '}',
+    '[data-slot="tool.call.toolview"] [data-read] [class*="_expand_"] {',
+    '  padding-left: calc(var(--dsl-read-gutter) + 14px);',
     '}',
     // The diff body is a GRID whose implicit column sizes to the widest line's
     // max-content, so a long line still stretches the column past the card even
@@ -1522,17 +1548,24 @@ function diffCardRules() {
     // The reason this card exists. A changed token gets a wash of the row's own
     // hue rather than a second text colour, so the syntax palette survives: the
     // reader sees "this WORD changed", not "this word is another language now".
-    // `box-decoration-break: clone` keeps the radius at both ends of a wrapped
-    // token.
+    // The wash sits on ONE wrapper around the maximal run of adjacent changed
+    // tokens (the inner spans keep the syntax colour), so a changed phrase is
+    // a single capsule instead of a row of per-token pills with serrated
+    // seams. `box-decoration-break: clone` keeps the radius at both ends of
+    // a wrapped run.
     '[data-cds-diffcard] [data-cds-tok-diff="add"] {',
     '  background-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 28%, transparent);',
     '  border-radius: 3px;',
+    '  padding: 0.5px 2px;',
     '  box-decoration-break: clone;',
+    '  -webkit-box-decoration-break: clone;',
     '}',
     '[data-cds-diffcard] [data-cds-tok-diff="del"] {',
     '  background-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 28%, transparent);',
     '  border-radius: 3px;',
+    '  padding: 0.5px 2px;',
     '  box-decoration-break: clone;',
+    '  -webkit-box-decoration-break: clone;',
     '}',
     // The `⋯` between two hunks of one file.
     '[data-cds-diffcard] [data-cds-diff-gap] {',
@@ -2826,6 +2859,10 @@ export function buildCss(state, accentGlow, accent, themeModeAvailable, options)
       // flowing. Applies to the host's per-tool views and to the generic
       // input/output fallback alike.
       toolRowsRules(),
+      // The theme's OWN tool views (`tool-views.js`): the unframed header, the
+      // independent request card and the bare response, shared by every tool
+      // key the plugin takes over.
+      toolCardRules(),
       // The theme's OWN edit/write card (`diffview.js`): tokenised rows and
       // token-level change emphasis, which the host's row model cannot express.
       diffCardRules(),

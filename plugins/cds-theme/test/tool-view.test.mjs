@@ -1,0 +1,461 @@
+/**
+ * The theme's own tool views: protocol parsing, state, and the rendered card.
+ *
+ * These are DOM-level assertions on the tree the components return, using the
+ * same fake-React harness as `diffview.test.mjs`. They pin the four acceptance
+ * points the handoff names: a running spinner lives in normal flow, an exit
+ * code appears exactly once (header capsule) and never in the output, search
+ * hits render grouped with file line numbers, and a generic tool gets the same
+ * three-part shell.
+ *
+ *   node test/tool-view.test.mjs
+ */
+
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+
+import {
+  createToolViewEntries,
+} from '../client/src/tool-views.js'
+import {
+  parseExitStatus,
+  parseMessageReceipt,
+  tokenizeShell,
+  toolState,
+  resultText,
+} from '../client/src/tool-model.js'
+import {
+  TOOL_CARD_ATTR,
+  TOOL_HEAD_ATTR,
+  TOOL_REQUEST_ATTR,
+  TOOL_RESPOND_ATTR,
+  TOOL_STATUS_ATTR,
+} from '../client/src/tool-card.js'
+import { makeTranslator, zh } from '../client/src/locales.js'
+import { buildCssFor } from '../client/src/styles.js'
+import { sanitize } from '../client/src/constants.js'
+
+// ---------------------------------------------------------------- harness
+
+function fakeReact() {
+  return {
+    createElement(type, props) {
+      const children = Array.prototype.slice.call(arguments, 2)
+      if (typeof type === 'function') {
+        return type(Object.assign({}, props || {}, { children }))
+      }
+      return { type, props: props || {}, children }
+    },
+    useMemo(fn) { return fn() },
+    useState(initial) { return [typeof initial === 'function' ? initial() : initial, function noop() {}] },
+    useEffect() {},
+    useRef(initial) { return { current: initial === undefined ? null : initial } },
+  }
+}
+
+/** A fake React whose FIRST useState (the ToolCard's output fold) starts open. */
+function fakeReactOpen() {
+  const base = fakeReact()
+  const originalUseState = base.useState
+  let first = true
+  return Object.assign(base, {
+    useState(initial) {
+      if (first) { first = false; return [true, function noop() {}] }
+      return originalUseState(initial)
+    },
+  })
+}
+
+/** A fake React whose SECOND useState (the CopyButton's copied tick) is true. */
+function fakeReactCopied() {
+  const base = fakeReact()
+  const originalUseState = base.useState
+  let calls = 0
+  return Object.assign(base, {
+    useState(initial) {
+      calls += 1
+      if (calls === 2) return [true, function noop() {}]
+      return originalUseState(initial)
+    },
+  })
+}
+
+function views(factory) {
+  const entries = createToolViewEntries({ React: (factory || fakeReact)() })
+  return new Map(entries.map(function (entry) { return [entry.key, entry.component] }))
+}
+
+function render(key, block, options) {
+  const config0 = options || {}
+  const map = views(config0.reactFactory)
+  const View = map.get(key)
+  if (View === undefined) throw new Error('no view registered for ' + key)
+  const config = options || {}
+  return View({
+    toolName: key,
+    block,
+    cwd: config.cwd === undefined ? 'C:/work' : config.cwd,
+    home: 'C:/Users/HwFee',
+    openFile: config.openFile,
+    inspect: config.inspect,
+    loadImage: function loadImage() {},
+    useDisclosure: function useDisclosure() {
+      return { expanded: config.expanded !== false, toggle: function toggle() {} }
+    },
+    t: function t(key2, params) { return makeTranslator(zh)(key2, params) },
+  })
+}
+
+function findAll(node, predicate, out) {
+  const result = out || []
+  if (node === null || typeof node !== 'object') return result
+  if (Array.isArray(node)) {
+    for (const child of node) findAll(child, predicate, result)
+    return result
+  }
+  if (predicate(node)) result.push(node)
+  for (const child of node.children || []) findAll(child, predicate, result)
+  return result
+}
+
+function flat(node) {
+  if (typeof node === 'string') return node
+  if (Array.isArray(node)) return node.map(flat).join('')
+  if (node === null || typeof node !== 'object') return ''
+  return (node.children || []).map(flat).join('')
+}
+
+function hasProp(name) {
+  return function (node) { return node.props !== undefined && Object.hasOwn(node.props, name) }
+}
+
+function argView(values) {
+  return {
+    text(key) { return values[key] },
+    complete() { return true },
+    has(key) { return Object.hasOwn(values, key) },
+    value(key) { return values[key] },
+  }
+}
+
+function started(name, values, callId) {
+  return {
+    phase: 'start',
+    callId: callId || 'call-1',
+    name,
+    argsRaw: JSON.stringify(values),
+    args: argView(values),
+    subCalls: [],
+  }
+}
+
+function settled(name, values, content, extra) {
+  const options = extra || {}
+  return {
+    kind: 'tool-result',
+    callId: options.callId || 'call-1',
+    name,
+    call: { name, argsRaw: JSON.stringify(values) },
+    args: argView(values),
+    content: content.map(function (text) { return { type: 'text', text } }),
+    isError: options.isError === true,
+    error: options.error,
+    meta: options.meta === undefined ? {} : options.meta,
+    subCalls: [],
+  }
+}
+
+// ------------------------------------------------------------- pure model
+
+test('tokenizeShell colours command, flags, arguments, operators and strings', function () {
+  const tokens = tokenizeShell('git commit -m "hello world" && ls -la')
+  assert.deepEqual(tokens.map(function (token) { return token.kind }), [
+    'command', 'plain', 'arg', 'plain', 'flag', 'plain', 'string', 'plain', 'operator', 'plain', 'command', 'plain', 'flag',
+  ])
+  assert.equal(tokens[0].text, 'git')
+  assert.equal(tokens[4].text, '-m')
+  assert.equal(tokens[6].text, '"hello world"')
+  assert.equal(tokens[8].text, '&&')
+  assert.equal(tokens[10].text, 'ls')
+})
+
+test('parseExitStatus removes the host marker and reports code, null and signal', function () {
+  assert.deepEqual(parseExitStatus('ok\n[exit code: 0]'), { output: 'ok', exitCode: 0, signal: undefined })
+  assert.deepEqual(parseExitStatus('boom\n[exit code: 1]'), { output: 'boom', exitCode: 1, signal: undefined })
+  assert.deepEqual(parseExitStatus('partial\n[exit code: null]'), { output: 'partial', exitCode: null, signal: undefined })
+  assert.deepEqual(parseExitStatus('gone\n[killed by signal: SIGTERM]'), { output: 'gone', exitCode: undefined, signal: 'SIGTERM' })
+  assert.deepEqual(parseExitStatus('[gitbash · C:/Program Files/Git/bin/bash.exe] exit 0\nhello'), { output: 'hello', exitCode: 0, signal: undefined })
+  assert.deepEqual(parseExitStatus('plain output'), { output: 'plain output', exitCode: undefined, signal: undefined })
+})
+
+test('parseMessageReceipt collapses host receipts and passes prose through', function () {
+  assert.deepEqual(parseMessageReceipt('{"status":"accepted"}'), { kind: 'accepted', rest: '' })
+  assert.deepEqual(parseMessageReceipt('{"status":"queued"}'), { kind: 'queued', rest: '' })
+  assert.deepEqual(parseMessageReceipt('{"status":"accepted","message":"hi there"}'), { kind: 'accepted', rest: 'hi there' })
+  assert.deepEqual(parseMessageReceipt('message delivered to agent reviewer'), { kind: 'delivered', rest: '' })
+  assert.deepEqual(parseMessageReceipt('channel closed'), { kind: 'text', rest: 'channel closed' })
+  assert.deepEqual(parseMessageReceipt('{"status":"mystery"}'), { kind: 'text', rest: '{"status":"mystery"}' })
+})
+
+test('toolState reports preparing, running, stopped and failing meta as error', function () {
+  assert.equal(toolState({ phase: 'preparing', name: 'bash' }), 'preparing')
+  assert.equal(toolState({ phase: 'start', name: 'bash' }), 'running')
+  assert.equal(toolState(settled('bash', {}, ['ok'])), 'ok')
+  assert.equal(toolState(settled('bash', {}, ['fail'], { isError: true })), 'error')
+  assert.equal(toolState(settled('bash', {}, ['stopped'], { error: { name: 'AbortError', code: 'interrupted' } })), 'stopped')
+  assert.equal(toolState(settled('bash', {}, ['stopped'], { meta: { stopped: true } })), 'error')
+})
+
+test('resultText flattens text blocks and falls back to the structured error', function () {
+  assert.equal(resultText({ content: [{ type: 'text', text: 'a' }, { type: 'text', text: 'b' }] }), 'a\nb')
+  assert.equal(resultText({ content: [], error: { name: 'Boom', code: 'E_BOOM' } }), 'Boom: E_BOOM')
+})
+
+// ------------------------------------------------------------- the views
+
+test('bash renders one request card, an in-flow spinner and exactly one exit capsule', function () {
+  const running = render('bash', started('bash', { command: 'sleep 2', description: 'Waiting for the build' }))
+  const spinner = findAll(running, hasProp('data-cds-tool-spinner'))
+  assert.equal(spinner.length, 1, 'a running bash row shows one spinner')
+  assert.equal(spinner[0].type, 'span')
+  assert.equal(spinner[0].props.className, 'dct-tool-spinner')
+  assert.equal(spinner[0].props.style, undefined, 'the spinner must be a normal flex child, never absolutely seated')
+  assert.ok(flat(running).includes('Waiting for the build'))
+
+  const done = render('bash', settled('bash', { command: 'echo hi', description: 'Checked the build' }, ['hi\n[exit code: 1]']))
+  const capsules = findAll(done, hasProp(TOOL_STATUS_ATTR))
+  assert.equal(capsules.length, 1, 'the exit status appears exactly once')
+  assert.equal(flat(capsules[0]), '退出码 1')
+  const output = findAll(done, hasProp(TOOL_RESPOND_ATTR))
+  assert.equal(output.length, 1)
+  assert.equal(flat(output[0]), 'hi', 'the metadata tail is stripped from the bare output')
+  assert.ok(!flat(done).includes('[exit code: 1]'), 'no raw marker survives anywhere in the card')
+  assert.equal(findAll(done, hasProp(TOOL_REQUEST_ATTR)).length, 1)
+  assert.equal(findAll(done, hasProp(TOOL_HEAD_ATTR)).length, 1)
+  assert.equal(findAll(done, hasProp(TOOL_CARD_ATTR)).length, 1)
+})
+
+test('bash maps a non-zero exit to the error tone without a second status', function () {
+  const done = render('bash', settled('bash', { command: 'false', description: 'Check' }, ['\n[exit code: 2]']))
+  const capsule = findAll(done, hasProp(TOOL_STATUS_ATTR))[0]
+  assert.equal(capsule.props['data-tone'], 'error')
+  assert.equal(flat(done).includes('Check'), true)
+})
+
+test('bash keeps the exit-code strip on an error block', function () {
+  const tree = render('bash', settled('bash', { command: 'false', description: 'Check' }, ['boom\n[exit code: 1]'], { isError: true }))
+  const capsules = findAll(tree, hasProp(TOOL_STATUS_ATTR))
+  assert.equal(capsules.length, 1)
+  assert.equal(flat(capsules[0]), '退出码 1', 'the tail is reported in the capsule even on isError')
+  const output = findAll(tree, hasProp(TOOL_RESPOND_ATTR))
+  assert.equal(flat(output[0]), 'boom', 'the tail must not survive in the bare output')
+  assert.ok(!flat(tree).includes('[exit code: 1]'))
+})
+
+test('the disclosure chevron is a downward chevron, not an arrow', function () {
+  const tree = render('bash', settled('bash', { command: 'echo hi', description: 'Check' }, ['hi']))
+  const paths = findAll(tree, function (node) { return node.type === 'path' && typeof node.props.d === 'string' })
+  assert.ok(paths.some(function (node) { return node.props.d === 'M4 6l4 4 4-4' }),
+    'the chevron path exists')
+  assert.ok(!paths.some(function (node) { return node.props.d.includes('M4 6L12 6') }),
+    'the old horizontal-bar left arrow must never come back')
+})
+
+test('grep renders grouped hits with file line numbers and a match count', function () {
+  const block = settled('grep', { pattern: 'needle', path: 'src' }, ['src/a.ts:2:needle'], {
+    meta: {
+      shape: 'matches',
+      files: [{ path: 'src/a.ts', matches: [{ lineNumber: 2, line: 'const needle = 1' }] }],
+      truncated: false,
+      total: 1,
+    },
+  })
+  const tree = render('grep', block)
+  assert.ok(flat(tree).includes('1 处命中'))
+  assert.ok(flat(tree).includes('src/a.ts'))
+  assert.ok(flat(tree).includes('const needle = 1'))
+  assert.equal(findAll(tree, function (node) {
+    return node.props !== undefined && node.props.className === 'dct-search-number'
+  }).length, 1)
+})
+
+test('send_message renders a message envelope with one recipient capsule', function () {
+  const tree = render('send_message', settled('send_message', { agent: 'reviewer', message: 'Please review the diff' }, ['message delivered to agent reviewer']))
+  assert.ok(flat(tree).includes('发送消息'))
+  assert.ok(flat(tree).includes('reviewer'))
+  assert.ok(flat(tree).includes('Please review the diff'))
+  assert.equal(findAll(tree, hasProp(TOOL_STATUS_ATTR)).length, 1)
+  assert.equal(flat(findAll(tree, hasProp(TOOL_STATUS_ATTR))[0]), '收件人 reviewer · 已送达')
+  assert.equal(findAll(tree, hasProp(TOOL_RESPOND_ATTR)).length, 0,
+    'a recognised receipt leaves no bare output behind')
+  assert.ok(!flat(tree).includes('message delivered to agent'))
+})
+
+test('send_message reads agent_id and collapses a JSON receipt into the capsule', function () {
+  const tree = render('send_message', settled('send_message', { agent_id: 'worker-7', message: 'hi' }, ['{"status":"queued"}']))
+  assert.equal(flat(findAll(tree, hasProp(TOOL_STATUS_ATTR))[0]), '收件人 worker-7 · 已排队')
+  assert.equal(findAll(tree, hasProp(TOOL_RESPOND_ATTR)).length, 0)
+  assert.ok(!flat(tree).includes('{"status"'), 'raw receipt JSON must never render')
+
+  const accepted = render('send_message', settled('send_message', { target: 'lead', message: 'go' }, ['{"status":"accepted"}']))
+  assert.equal(flat(findAll(accepted, hasProp(TOOL_STATUS_ATTR))[0]), '收件人 lead · 已受理')
+})
+
+test('send_message shows an error reply as bare output', function () {
+  const tree = render('send_message', settled('send_message', { agent: 'reviewer', message: 'hi' }, ['channel closed'], { isError: true }))
+  const output = findAll(tree, hasProp(TOOL_RESPOND_ATTR))
+  assert.equal(output.length, 1)
+  assert.equal(flat(output[0]), 'channel closed')
+  assert.equal(flat(findAll(tree, hasProp(TOOL_STATUS_ATTR))[0]), '收件人 reviewer')
+})
+
+test('web_search renders answers and sources from presentation metadata', function () {
+  const tree = render('web_search', settled('web_search', { queries: ['harness release'] }, ['answer text'], {
+    meta: {
+      answer: 'The release is available.',
+      sources: [{ url: 'https://example.com/release', title: 'Release notes', snippet: 'Version 1.0' }],
+      truncated: false,
+    },
+  }))
+  assert.ok(flat(tree).includes('The release is available.'))
+  assert.ok(flat(tree).includes('Release notes'))
+  const links = findAll(tree, function (node) {
+    return node.type === 'a' && node.props.href === 'https://example.com/release'
+  })
+  assert.equal(links.length, 1)
+})
+
+test('a preparing call reads the streaming argument view before argsRaw exists', function () {
+  const preparing = {
+    phase: 'preparing',
+    callId: 'call-2',
+    name: 'bash',
+    args: {
+      has(key) { return key === 'command' || key === 'description' },
+      complete(key) { return key === 'description' },
+      text(key) { return key === 'command' ? 'echo partial' : key === 'description' ? 'Streaming description' : undefined },
+      value(key) { return key === 'description' ? 'Streaming description' : undefined },
+    },
+    subCalls: [],
+  }
+  const tree = render('bash', preparing)
+  assert.ok(flat(tree).includes('Streaming description'))
+  assert.ok(flat(tree).includes('echo partial'))
+})
+
+test('the registry is exactly the whitelist; every other tool keeps the host view', function () {
+  const entries = createToolViewEntries({ React: fakeReact() })
+  const keys = entries.map(function (entry) { return entry.key })
+  assert.deepEqual(keys, [
+    'edit', 'write', 'bash', 'pwsh', 'grep', 'glob', 'send_message',
+    'web_search', 'web_fetch', 'todo_write',
+  ])
+  // The tools an earlier generic fall-through used to shadow at priority -1:
+  // their native structured views (highlighting, menus, task detail) must
+  // never be claimed again by a catch-all registration.
+  for (const key of [
+    'read', 'read_image', 'apply_patch', 'ask_user_question',
+    'subagent', 'subagent_fork', 'wait_agent', 'list_agents', 'interrupt_agent',
+    'office_render', 'office_convert', 'office_recalculate', 'lsp',
+    'terminal_open', 'terminal_read', 'job_list', 'schedule_create',
+    'create_goal', 'spawn_teammate', 'team_task_create',
+  ]) {
+    assert.ok(!keys.includes(key), 'must stay native: ' + key)
+  }
+  assert.equal(new Set(keys).size, keys.length, 'no duplicate slot registrations')
+})
+
+test('inspect survives a card with no request (empty command)', function () {
+  let calls = 0
+  const inspect = function () { calls += 1 }
+  const tree = render('bash', settled('bash', {}, ['oops\n[exit code: 1]']), { inspect })
+  assert.equal(findAll(tree, hasProp(TOOL_REQUEST_ATTR)).length, 0, 'no request card was rendered')
+  const buttons = findAll(tree, hasProp('data-dct-tool-inspect'))
+  assert.equal(buttons.length, 1, 'the trajectory entrance must not vanish with the request')
+  buttons[0].props.onClick()
+  assert.equal(calls, 1)
+  const actions = findAll(tree, function (node) {
+    return node.props !== undefined && node.props.className === 'dct-tool-actions dct-tool-body-actions'
+  })
+  assert.equal(actions.length, 1, 'the fallback inspect lives in the body corner')
+})
+
+test('a long bare output folds at 25 lines behind a frameless expander', function () {
+  const lines = []
+  for (let i = 0; i < 30; i += 1) lines.push('line ' + i)
+  const block = settled('bash', { command: 'npm test', description: 'Tests' }, [lines.join('\n') + '\n[exit code: 0]'])
+  const tree = render('bash', block)
+  const output = findAll(tree, hasProp(TOOL_RESPOND_ATTR))
+  assert.equal(output.length, 1)
+  assert.ok(flat(output[0]).includes('line 24'), 'the head is shown')
+  assert.ok(!flat(output[0]).includes('line 29'), 'the tail is folded away')
+  const toggles = findAll(tree, hasProp('data-dct-tool-output-toggle'))
+  assert.equal(toggles.length, 1)
+  assert.equal(flat(toggles[0]), '展开其余 5 行')
+  assert.equal(toggles[0].props['aria-expanded'], false)
+  assert.equal(typeof toggles[0].props.onClick, 'function')
+
+  const open = render('bash', block, { reactFactory: fakeReactOpen })
+  assert.ok(flat(findAll(open, hasProp(TOOL_RESPOND_ATTR))[0]).includes('line 29'),
+    'the open state renders the whole output')
+  const openToggle = findAll(open, hasProp('data-dct-tool-output-toggle'))[0]
+  assert.equal(flat(openToggle), '收起')
+  assert.equal(openToggle.props['aria-expanded'], true)
+
+  const short = render('bash', settled('bash', { command: 'echo hi', description: 'Hi' }, ['hi']))
+  assert.equal(findAll(short, hasProp('data-dct-tool-output-toggle')).length, 0,
+    'short output gets no expander')
+})
+
+test('the copy tooltip follows the copied tick', function () {
+  const block = settled('bash', { command: 'echo hi', description: 'Hi' }, ['hi'])
+  const idle = render('bash', block)
+  const idleButton = findAll(idle, hasProp('data-dct-tool-copy'))[0]
+  assert.equal(idleButton.props.title, '复制命令')
+  const copied = render('bash', block, { reactFactory: fakeReactCopied })
+  const copiedButton = findAll(copied, hasProp('data-dct-tool-copy'))[0]
+  assert.equal(copiedButton.props.title, '已复制')
+  assert.equal(copiedButton.props['aria-label'], '复制命令', 'the accessible name stays stable')
+})
+
+test('a long workdir demotes into the request card; a short one stays in the header', function () {
+  const longWorkdir = 'C:/a/very/long/' + 'segment/'.repeat(6) + 'project'
+  assert.ok(longWorkdir.length > 48)
+  const tree = render('bash', settled('bash', { command: 'echo hi', description: 'Check', workdir: longWorkdir }, ['hi']))
+  assert.equal(findAll(tree, function (node) {
+    return node.props !== undefined && node.props.className === 'dct-tool-summary'
+  }).length, 0, 'the long path must not sit in the header row')
+  const demoted = findAll(tree, function (node) {
+    return node.props !== undefined && node.props.className === 'dct-tool-workdir'
+  })
+  assert.equal(demoted.length, 1)
+  assert.equal(flat(demoted[0]), longWorkdir)
+
+  const short = render('bash', settled('bash', { command: 'echo hi', description: 'Check', workdir: 'src' }, ['hi']))
+  const summary = findAll(short, function (node) {
+    return node.props !== undefined && node.props.className === 'dct-tool-summary'
+  })
+  assert.equal(flat(summary[0]), 'src')
+})
+
+test('the tool-card rules follow the refine switch and are absent when disabled', function () {
+  const refined = buildCssFor(sanitize({}))
+  assert.ok(refined.includes('[data-cds-tool-owned]'))
+  assert.ok(refined.includes('.dct-tool-request'))
+  assert.ok(refined.includes('[data-tool="bash"] [data-terminal]'))
+  const plain = buildCssFor(sanitize({ refine: false }))
+  assert.ok(!plain.includes('[data-cds-tool-owned]'), 'refine=false must release the card rules with the views')
+  assert.ok(!plain.includes('[data-tool="bash"] [data-terminal]'), 'the 18px terminal fix belongs to the component half')
+})
+
+test('the native read card gets four-sided breathing room (no owned read view)', function () {
+  const refined = buildCssFor(sanitize({}))
+  assert.ok(refined.includes('[data-slot="tool.call.toolview"] [data-read] > [class*="_body_"]'))
+  assert.ok(refined.includes('padding: 10px 16px 12px 12px'), 'the body pads all four sides')
+  assert.ok(refined.includes('[data-slot="tool.call.toolview"] [data-read] [class*="_line_"]'))
+  assert.ok(refined.includes('line-height: 18px'), 'the leading relaxes from 16px to 18px')
+  assert.ok(refined.includes('[data-slot="tool.call.toolview"] [data-read] [class*="_gutter_"]'))
+  assert.ok(refined.includes('font-variant-numeric: tabular-nums'))
+  assert.ok(refined.includes('[data-slot="tool.call.toolview"] [data-read] [class*="_expand_"]'))
+  assert.ok(refined.includes('calc(var(--dsl-read-gutter) + 14px)'))
+})

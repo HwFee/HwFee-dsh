@@ -4500,6 +4500,512 @@ window.__ModuleLoader__.load({
     `;
     }
 
+    // client/src/tool-card-styles.js
+    function toolCardRules() {
+      return `
+    /* ---- owned tool cards: header, request, bare response ------------------ */
+    [data-cds-tool-owned] {
+      display: flex;
+      flex-direction: column;
+      font-family: var(--dsw-font-family, sans-serif) !important;
+      font-size: calc(13px + var(--dsh-content-font-delta, 0px));
+      line-height: calc(19px + var(--dsh-content-font-delta, 0px));
+      font-weight: 400;
+      letter-spacing: normal;
+      color: var(--dsw-alias-label-secondary);
+    }
+    [data-cds-tool-head] {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 24px;
+      color: var(--dsw-alias-label-tertiary);
+      transition: color 100ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    [data-cds-tool-head].is-expandable {
+      cursor: pointer;
+    }
+    [data-cds-tool-head].is-expandable:hover,
+    [data-cds-tool-head].is-expandable:focus-visible {
+      color: var(--dsw-alias-label-secondary);
+    }
+    [data-cds-tool-head]:focus-visible {
+      outline: none;
+    }
+    [data-cds-tool-owned][data-state="error"] [data-cds-tool-head] {
+      color: var(--dsw-alias-state-error-primary);
+    }
+    [data-cds-tool-owned][data-state="stopped"] [data-cds-tool-head] {
+      color: var(--dsw-alias-state-warn-label, var(--dsw-alias-label-tertiary));
+    }
+    .dct-tool-chevron {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      transform: rotate(-90deg);
+      transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    [data-cds-tool-owned][data-expanded="true"] .dct-tool-chevron {
+      transform: none;
+    }
+    .dct-tool-spinner {
+      flex: none;
+      box-sizing: border-box;
+      width: 12px;
+      height: 12px;
+      border: 1.5px solid color-mix(in srgb, currentColor 30%, transparent);
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: dct-tool-spin 0.7s linear infinite;
+    }
+    @keyframes dct-tool-spin {
+      to { transform: rotate(360deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .dct-tool-spinner { animation-duration: 1.6s; }
+      .dct-tool-chevron { transition: none; }
+    }
+    .dct-tool-title {
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .dct-tool-summary {
+      /* Yield before the title does: a long workdir in this slot must ellipsise
+         itself, not squeeze the card's one sentence out of the row. */
+      flex: 0 3 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--dsw-alias-label-caption, var(--dsw-alias-label-tertiary));
+      font-weight: 400;
+    }
+    .dct-tool-status {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      box-sizing: border-box;
+      height: 18px;
+      padding: 0 7px;
+      border-radius: 999px;
+      corner-shape: round;
+      background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 10%, transparent);
+      color: var(--dsw-alias-label-tertiary);
+      font-size: 11px;
+      line-height: 18px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .dct-tool-status[data-tone="success"] {
+      background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent);
+      color: var(--dsw-alias-state-success-primary);
+    }
+    .dct-tool-status[data-tone="warn"] {
+      background: color-mix(in srgb, var(--dsw-alias-state-warn-label, #b45309) 12%, transparent);
+      color: var(--dsw-alias-state-warn-label, #b45309);
+    }
+    .dct-tool-status[data-tone="error"] {
+      background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent);
+      color: var(--dsw-alias-state-error-primary);
+    }
+    .dct-tool-body {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      margin: 4px 10px 8px 10px;
+    }
+    .dct-tool-body-actions {
+      top: 10px;
+      right: 16px;
+    }
+    .dct-tool-body:hover > .dct-tool-body-actions .dct-tool-action,
+    .dct-tool-body:focus-within > .dct-tool-body-actions .dct-tool-action {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .dct-tool-request {
+      position: relative;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 8px 12px;
+      border: 0;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--dsw-alias-markdown-code-block, var(--dsw-alias-bg-base)) 96%, var(--dsw-alias-label-primary, #1f1f1f));
+      color: var(--dsw-alias-label-primary);
+      font: var(--dsw-font-markdown-code-block-small, 12px/1.6 var(--ds-font-family-code));
+      font-family: var(--ds-font-family-code) !important;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: none;
+      overflow: visible;
+    }
+    .dct-tool-request::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      box-shadow:
+        inset 0 0 0 1px var(--dsw-alias-border-l1),
+        inset 0 0 0 1px var(--cds-card-surface, var(--dsw-alias-bg-base));
+    }
+    .dct-tool-request[data-inspect] > *:not(.dct-tool-actions),
+    .dct-tool-request[data-copy] > *:not(.dct-tool-actions) {
+      padding-right: 52px;
+    }
+    .dct-tool-actions {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: flex-end;
+      pointer-events: none;
+    }
+    .dct-tool-action {
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: var(--cds-copy-size, 18px);
+      height: var(--cds-copy-size, 18px);
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: var(--cds-copy-radius, 4px);
+      background: transparent;
+      color: var(--cds-copy-ink, var(--dsw-alias-label-tertiary));
+      font: inherit;
+      line-height: 1;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--cds-copy-reveal, 100ms) cubic-bezier(0.16, 1, 0.3, 1),
+        color var(--cds-copy-reveal, 100ms) cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .dct-tool-request:hover .dct-tool-action,
+    .dct-tool-request:focus-within .dct-tool-action {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .dct-tool-action:hover {
+      color: var(--cds-copy-ink-hover, var(--dsw-alias-label-primary));
+    }
+    .dct-tool-action:focus-visible {
+      outline: 1px solid var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary));
+      outline-offset: 1px;
+    }
+    .dct-tool-copy[data-copied="true"] {
+      color: var(--dsw-alias-state-success-primary);
+    }
+    @media (hover: none) {
+      .dct-tool-action { opacity: 1; pointer-events: auto; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .dct-tool-action { transition: none; }
+    }
+    .dct-tool-respond {
+      margin: 5px 0 0;
+      padding: 5px 8px;
+      background: transparent;
+      border: 0;
+      outline: 0;
+      color: var(--dsw-alias-label-secondary);
+      font: var(--dsw-font-markdown-code-block-small, 12px/1.6 var(--ds-font-family-code));
+      font-family: var(--ds-font-family-code) !important;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: none;
+      overflow: visible;
+    }
+    .dct-tool-output-toggle {
+      margin: 2px 0 0;
+      padding: 0 8px;
+      border: 0;
+      background: transparent;
+      color: var(--dsw-alias-label-tertiary);
+      font: inherit;
+      font-size: 12px;
+      line-height: 18px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .dct-tool-output-toggle:hover,
+    .dct-tool-output-toggle:focus-visible {
+      color: var(--dsw-alias-label-primary);
+      outline: none;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .dct-tool-note {
+      margin: 2px 0 0;
+      padding: 0 8px;
+      color: var(--dsw-alias-label-tertiary);
+      font-family: var(--dsw-font-family, sans-serif) !important;
+      font-size: calc(12px + var(--dsh-content-font-delta, 0px));
+      line-height: 18px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    /* The request card's inner building blocks. */
+    .dct-command-block {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .dct-tool-workdir {
+      color: var(--dsw-alias-label-tertiary);
+      font-family: var(--dsw-font-family, sans-serif);
+      font-size: 11px;
+      line-height: 16px;
+      overflow-wrap: anywhere;
+    }
+    .dct-command-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 4px;
+      min-width: 0;
+    }
+    .dct-prompt {
+      flex: none;
+      color: var(--dsw-alias-label-tertiary);
+      user-select: none;
+    }
+    .dct-command {
+      min-width: 0;
+      font: inherit;
+      white-space: inherit;
+      overflow-wrap: inherit;
+    }
+    .dct-command [data-token="command"],
+    .dct-command [data-token="flag"] {
+      color: var(--dsw-alias-state-business-primary, #0073e6);
+    }
+    .dct-command [data-token="arg"] {
+      color: var(--dsw-alias-state-success-primary, #1e9e3c);
+    }
+    .dct-command [data-token="operator"] {
+      color: var(--dsw-alias-label-tertiary);
+    }
+    .dct-command [data-token="string"] {
+      color: var(--dsw-alias-state-success-primary, #1e9e3c);
+    }
+    .dct-field {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+    }
+    .dct-field-block {
+      flex-direction: column;
+      gap: 2px;
+    }
+    .dct-field-label {
+      flex: none;
+      color: var(--dsw-alias-label-tertiary);
+      font-family: var(--dsw-font-family, sans-serif);
+      font-size: 11px;
+      line-height: 16px;
+      text-transform: lowercase;
+    }
+    .dct-field-value {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .dct-field-text {
+      min-width: 0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: var(--dsw-alias-label-secondary);
+    }
+    .dct-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .dct-request-label {
+      color: var(--dsw-alias-label-tertiary);
+      font-family: var(--dsw-font-family, sans-serif);
+      font-size: 11px;
+      line-height: 16px;
+    }
+    .dct-search-request,
+    .dct-web-request,
+    .dct-message-request {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .dct-search-pattern,
+    .dct-web-query,
+    .dct-web-url {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+    }
+    .dct-search-pattern code,
+    .dct-web-query code,
+    .dct-web-url code {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      color: var(--dsw-alias-label-primary);
+      font: inherit;
+    }
+    .dct-message-head {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .dct-message-target {
+      color: var(--dsw-alias-label-primary);
+      font-weight: 600;
+    }
+    .dct-message-body {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: var(--dsw-alias-label-primary);
+      font-family: var(--dsw-font-family, sans-serif) !important;
+      font-size: calc(13px + var(--dsh-content-font-delta, 0px));
+      line-height: calc(19px + var(--dsh-content-font-delta, 0px));
+    }
+    .dct-path {
+      color: var(--dsw-alias-label-primary);
+      font: inherit;
+    }
+    .dct-path-button {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      text-align: left;
+      text-decoration: underline dotted;
+      text-underline-offset: 3px;
+    }
+    .dct-path-button:hover {
+      color: var(--dsw-alias-label-secondary);
+    }
+    /* Search output: grouped hits on the bare surface. */
+    .dct-search-output,
+    .dct-web-output {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .dct-search-file {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .dct-search-lines {
+      display: flex;
+      flex-direction: column;
+    }
+    .dct-search-line {
+      display: flex;
+      gap: 8px;
+      min-width: 0;
+    }
+    .dct-search-number {
+      flex: none;
+      min-width: 3ch;
+      text-align: right;
+      color: var(--dsw-alias-label-caption, var(--dsw-alias-label-tertiary));
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+    }
+    .dct-search-text {
+      min-width: 0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font: inherit;
+      color: var(--dsw-alias-label-secondary);
+    }
+    .dct-search-empty,
+    .dct-web-empty {
+      color: var(--dsw-alias-label-tertiary);
+    }
+    .dct-search-recovery {
+      margin-top: 2px;
+      color: var(--dsw-alias-label-tertiary);
+      font-family: var(--dsw-font-family, sans-serif);
+      font-size: 11px;
+      line-height: 16px;
+    }
+    .dct-web-answer {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: var(--dsw-alias-label-primary);
+      font-family: var(--dsw-font-family, sans-serif) !important;
+      font-size: calc(13px + var(--dsh-content-font-delta, 0px));
+      line-height: calc(19px + var(--dsh-content-font-delta, 0px));
+    }
+    .dct-web-source {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .dct-web-source-title {
+      color: var(--dsw-alias-brand-primary, #0f62fe);
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+    .dct-web-source-title:hover {
+      text-decoration: underline;
+    }
+    .dct-web-snippet {
+      color: var(--dsw-alias-label-tertiary);
+      font-family: var(--dsw-font-family, sans-serif);
+      font-size: 12px;
+      line-height: 17px;
+    }
+    /* Todo: a small plan checklist. */
+    .dct-todo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .dct-todo-item {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .dct-todo-check {
+      flex: none;
+      width: 12px;
+      color: var(--dsw-alias-label-tertiary);
+    }
+    .dct-todo-item[data-status="completed"] .dct-todo-check {
+      color: var(--dsw-alias-state-success-primary);
+    }
+    .dct-todo-item[data-status="in_progress"] .dct-todo-check {
+      color: var(--dsw-alias-state-business-primary, #0073e6);
+    }
+    .dct-todo-text {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: var(--dsw-alias-label-secondary);
+      font-family: var(--dsw-font-family, sans-serif) !important;
+      font-size: calc(13px + var(--dsh-content-font-delta, 0px));
+      line-height: calc(19px + var(--dsh-content-font-delta, 0px));
+    }
+    `;
+    }
+
     // client/src/styles.js
     function elevationRules(state) {
       const lines = [];
@@ -4807,7 +5313,16 @@ window.__ModuleLoader__.load({
         "[data-terminal] {",
         "  --dsl-terminal-line-height: 22px !important;",
         "}",
+        // BashRow in 0.2.2-rc.5 gives its terminal card the CSS-Modules class
+        // `cr4P6W_terminal`, NOT the generic `*_terminalBody` local segment the old
+        // rule matched. Without this second hook the theme's 22px above won for the
+        // BashRow card while the primitive draws 18px rows, and the absolute running
+        // dot (centred on --dsl-terminal-line-height / 2) drifts out of the header.
         '[class*="terminalBody"] {',
+        "  --dsl-terminal-line-height: 18px !important;",
+        "}",
+        '[data-tool="bash"] [data-terminal],',
+        '[data-sample="bash"] [data-terminal] {',
         "  --dsl-terminal-line-height: 18px !important;",
         "}",
         // Matrix line 446: code blocks carry `tabular-nums` so digits keep their
@@ -5068,11 +5583,27 @@ window.__ModuleLoader__.load({
         '[data-slot="tool.call.toolview"] [data-read] {',
         "  --dsl-read-gutter: 4ch;",
         "}",
-        // The read rows are `min-height: 1lh` with a themed 19px leading; pinning
-        // the line box keeps a wrapped row from growing a second leading's worth of
-        // slack, which is what made the card look padded out below its content.
+        // BREATHING ROOM INSIDE THE NATIVE READ CARD. The theme hands this card
+        // back to the host (no owned view), so the surface itself must stop
+        // hugging its content: the host body pads the left at 0, the banner is
+        // flattened by the chrome rules, and the number gutter sits hard against
+        // the frame. Four-sided padding on the body, a 14px gutter margin and
+        // an 18px leading put the code at the same optical inset as the diff
+        // and command cards instead of flush against the edges.
+        '[data-slot="tool.call.toolview"] [data-read] > [class*="_body_"] {',
+        "  padding: 10px 16px 12px 12px !important;",
+        "}",
         '[data-slot="tool.call.toolview"] [data-read] [class*="_line_"] {',
-        "  line-height: 16px !important;",
+        "  line-height: 18px !important;",
+        "}",
+        '[data-slot="tool.call.toolview"] [data-read] [class*="_gutter_"] {',
+        "  margin-right: 14px;",
+        "  font-size: 11px;",
+        "  color: var(--dsw-alias-label-caption);",
+        "  font-variant-numeric: tabular-nums;",
+        "}",
+        '[data-slot="tool.call.toolview"] [data-read] [class*="_expand_"] {',
+        "  padding-left: calc(var(--dsl-read-gutter) + 14px);",
         "}",
         // The diff body is a GRID whose implicit column sizes to the widest line's
         // max-content, so a long line still stretches the column past the card even
@@ -5791,17 +6322,24 @@ window.__ModuleLoader__.load({
         // The reason this card exists. A changed token gets a wash of the row's own
         // hue rather than a second text colour, so the syntax palette survives: the
         // reader sees "this WORD changed", not "this word is another language now".
-        // `box-decoration-break: clone` keeps the radius at both ends of a wrapped
-        // token.
+        // The wash sits on ONE wrapper around the maximal run of adjacent changed
+        // tokens (the inner spans keep the syntax colour), so a changed phrase is
+        // a single capsule instead of a row of per-token pills with serrated
+        // seams. `box-decoration-break: clone` keeps the radius at both ends of
+        // a wrapped run.
         '[data-cds-diffcard] [data-cds-tok-diff="add"] {',
         "  background-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 28%, transparent);",
         "  border-radius: 3px;",
+        "  padding: 0.5px 2px;",
         "  box-decoration-break: clone;",
+        "  -webkit-box-decoration-break: clone;",
         "}",
         '[data-cds-diffcard] [data-cds-tok-diff="del"] {',
         "  background-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 28%, transparent);",
         "  border-radius: 3px;",
+        "  padding: 0.5px 2px;",
         "  box-decoration-break: clone;",
+        "  -webkit-box-decoration-break: clone;",
         "}",
         // The `⋯` between two hunks of one file.
         "[data-cds-diffcard] [data-cds-diff-gap] {",
@@ -6445,6 +6983,10 @@ window.__ModuleLoader__.load({
           // flowing. Applies to the host's per-tool views and to the generic
           // input/output fallback alike.
           toolRowsRules(),
+          // The theme's OWN tool views (`tool-views.js`): the unframed header, the
+          // independent request card and the bare response, shared by every tool
+          // key the plugin takes over.
+          toolCardRules(),
           // The theme's OWN edit/write card (`diffview.js`): tokenised rows and
           // token-level change emphasis, which the host's row model cannot express.
           diffCardRules(),
@@ -6605,7 +7147,43 @@ window.__ModuleLoader__.load({
       "diff.expandAria": "Expand the remaining {count} diff lines",
       "diff.collapse": "Collapse",
       "diff.empty": "No changes were recorded for this call",
-      "diff.linesUnavailable": "File line numbers unavailable"
+      "diff.linesUnavailable": "File line numbers unavailable",
+      // ---- the theme's own shared tool cards (tool-views.js) -----------------
+      "tool.bash.running": "Running command",
+      "tool.bash.done": "Command",
+      "tool.bash.background": "background",
+      "tool.exit.code": "exit code {code}",
+      "tool.exit.none": "no exit code",
+      "tool.exit.signal": "killed by {signal}",
+      "tool.status.failed": "failed",
+      "tool.status.stopped": "stopped",
+      "tool.copy": "Copy",
+      "tool.copyCommand": "Copy command",
+      "tool.inspect": "View in trajectory",
+      "tool.grep": "Grep",
+      "tool.glob": "Glob",
+      "tool.search.pattern": "pattern",
+      "tool.search.path": "path",
+      "tool.search.include": "include",
+      "tool.search.count": "{count} matches",
+      "tool.search.none": "No matches",
+      "tool.sendMessage": "Send message",
+      "tool.message.to": "to",
+      "tool.message.unknown": "unknown recipient",
+      "tool.recipient": "\u2192 {name}",
+      "tool.webSearch": "Web search",
+      "tool.webFetch": "Web fetch",
+      "tool.web.query": "query",
+      "tool.web.url": "url",
+      "tool.web.sources": "{count} sources",
+      "tool.todo": "Update todos",
+      "tool.todo.progress": "{done}/{total} done",
+      "tool.copied": "Copied",
+      "tool.output.expand": "Expand remaining {count} lines",
+      "tool.output.collapse": "Collapse",
+      "tool.message.accepted": "accepted",
+      "tool.message.queued": "queued",
+      "tool.message.delivered": "delivered"
     };
     var zh = {
       "appearance.nav": "\u4E3B\u9898\u5B9A\u5236",
@@ -6662,7 +7240,43 @@ window.__ModuleLoader__.load({
       "diff.expandAria": "\u5C55\u5F00\u5176\u4F59 {count} \u884C\u5DEE\u5F02",
       "diff.collapse": "\u6536\u8D77",
       "diff.empty": "\u8FD9\u6B21\u8C03\u7528\u6CA1\u6709\u8BB0\u5F55\u4EFB\u4F55\u6539\u52A8",
-      "diff.linesUnavailable": "\u6587\u4EF6\u884C\u53F7\u4E0D\u53EF\u7528"
+      "diff.linesUnavailable": "\u6587\u4EF6\u884C\u53F7\u4E0D\u53EF\u7528",
+      // ---- 主题自绘的通用工具卡片（tool-views.js）----------------------------
+      "tool.bash.running": "\u6B63\u5728\u8FD0\u884C\u547D\u4EE4",
+      "tool.bash.done": "\u547D\u4EE4",
+      "tool.bash.background": "\u540E\u53F0\u8FD0\u884C",
+      "tool.exit.code": "\u9000\u51FA\u7801 {code}",
+      "tool.exit.none": "\u65E0\u9000\u51FA\u7801",
+      "tool.exit.signal": "\u88AB {signal} \u7EC8\u6B62",
+      "tool.status.failed": "\u5931\u8D25",
+      "tool.status.stopped": "\u5DF2\u505C\u6B62",
+      "tool.copy": "\u590D\u5236",
+      "tool.copyCommand": "\u590D\u5236\u547D\u4EE4",
+      "tool.inspect": "\u5728\u8F68\u8FF9\u4E2D\u67E5\u770B",
+      "tool.grep": "\u5185\u5BB9\u68C0\u7D22",
+      "tool.glob": "\u6587\u4EF6\u5339\u914D",
+      "tool.search.pattern": "\u6A21\u5F0F",
+      "tool.search.path": "\u8DEF\u5F84",
+      "tool.search.include": "\u5305\u542B",
+      "tool.search.count": "{count} \u5904\u547D\u4E2D",
+      "tool.search.none": "\u6CA1\u6709\u547D\u4E2D",
+      "tool.sendMessage": "\u53D1\u9001\u6D88\u606F",
+      "tool.message.to": "\u6536\u4EF6\u4EBA",
+      "tool.message.unknown": "\u672A\u77E5\u6536\u4EF6\u4EBA",
+      "tool.recipient": "\u6536\u4EF6\u4EBA {name}",
+      "tool.webSearch": "\u7F51\u9875\u641C\u7D22",
+      "tool.webFetch": "\u6293\u53D6\u7F51\u9875",
+      "tool.web.query": "\u67E5\u8BE2",
+      "tool.web.url": "\u94FE\u63A5",
+      "tool.web.sources": "{count} \u4E2A\u6765\u6E90",
+      "tool.todo": "\u66F4\u65B0\u5F85\u529E",
+      "tool.todo.progress": "\u5B8C\u6210 {done}/{total}",
+      "tool.copied": "\u5DF2\u590D\u5236",
+      "tool.output.expand": "\u5C55\u5F00\u5176\u4F59 {count} \u884C",
+      "tool.output.collapse": "\u6536\u8D77",
+      "tool.message.accepted": "\u5DF2\u53D7\u7406",
+      "tool.message.queued": "\u5DF2\u6392\u961F",
+      "tool.message.delivered": "\u5DF2\u9001\u8FBE"
     };
     function makeTranslator(dict) {
       return function translate(key, params) {
@@ -8028,6 +8642,89 @@ window.__ModuleLoader__.load({
       };
     }
 
+    // client/src/navicon-slot.js
+    function createAppearanceNavIcon({ React: React2 }) {
+      const h = React2.createElement;
+      return function AppearanceNavIcon(props) {
+        const size = typeof props.size === "number" && props.size > 0 ? props.size : 16;
+        const strokeWidth = ICON_STROKE.medium;
+        return h("svg", {
+          width: String(size),
+          height: String(size),
+          viewBox: ICON_VIEW_BOX,
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth,
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          "aria-hidden": "true",
+          xmlns: "http://www.w3.org/2000/svg",
+          "data-cds-appearance-icon": "",
+          "data-active": props.active === true ? "true" : void 0
+        }, ...ICON_SHAPES.map(function(shape, index) {
+          return h(shape.tag, Object.assign({ key: index }, shape.attrs));
+        }));
+      };
+    }
+    function installAppearanceNavIcon(deps) {
+      const slots = deps.slots;
+      const doc = deps.document;
+      const labels = Array.isArray(deps.labels) ? deps.labels : [];
+      const warn = typeof deps.warn === "function" ? deps.warn : function() {
+      };
+      const createMarker = typeof deps.createMarker === "function" ? deps.createMarker : createAppearanceIconMarker;
+      const fallbackDelayMs = typeof deps.fallbackDelayMs === "number" ? deps.fallbackDelayMs : 0;
+      const sectionId = typeof deps.sectionId === "string" && deps.sectionId !== "" ? deps.sectionId : "appearance";
+      let marker = null;
+      let iconRegistered = false;
+      let injectOff = null;
+      const stopFallback = function() {
+        if (marker === null) return;
+        marker.stop();
+        marker = null;
+      };
+      const startFallback = function() {
+        if (iconRegistered || marker !== null || doc === void 0) return;
+        marker = createMarker(doc);
+        marker.start(function() {
+          return labels;
+        });
+      };
+      try {
+        injectOff = slots.inject("settings.section.icon", function() {
+          try {
+            const off = slots.register({
+              name: "settings.section.icon",
+              id: sectionId
+            }, createAppearanceNavIcon({ React: deps.React }));
+            iconRegistered = true;
+            stopFallback();
+            return off;
+          } catch (error) {
+            warn("settings.section.icon registration failed; using the DOM fallback");
+            startFallback();
+            return function() {
+            };
+          }
+        });
+      } catch (error) {
+        startFallback();
+      }
+      const timer = setTimeout(function() {
+        if (!iconRegistered) startFallback();
+      }, fallbackDelayMs);
+      return {
+        dispose: function() {
+          clearTimeout(timer);
+          if (typeof injectOff === "function") injectOff();
+          stopFallback();
+        },
+        slotBacked: function() {
+          return iconRegistered;
+        }
+      };
+    }
+
     // client/src/paste.js
     var PASTE_FILE_CHAR_THRESHOLD = 2e3;
     var PASTE_FILE_LINE_THRESHOLD = 30;
@@ -8793,9 +9490,18 @@ window.__ModuleLoader__.load({
         if (!copy || typeof copy.getBoundingClientRect !== "function" || typeof body.getBoundingClientRect !== "function") return;
         const a = copy.getBoundingClientRect(), b = body.getBoundingClientRect();
         if (a.width === 0 && a.height === 0) return;
+        let anchorLeft = a.left;
+        const blocker = copy.previousElementSibling;
+        if (blocker && typeof blocker.getBoundingClientRect === "function") {
+          const className = typeof blocker.className === "string" ? blocker.className : "";
+          const text = String(blocker.textContent === void 0 || blocker.textContent === null ? "" : blocker.textContent).trim();
+          if (text !== "" && (className.indexOf("status") >= 0 || /exit|code|signal|退出码|信号/i.test(text))) {
+            anchorLeft = Math.min(anchorLeft, blocker.getBoundingClientRect().left);
+          }
+        }
         seats.set(button, ["--cds-trace-top", "--cds-trace-right"].map((name2) => [name2, button.style.getPropertyValue?.(name2) || "", button.style.getPropertyPriority?.(name2) || ""]));
         button.style.setProperty("--cds-trace-top", Math.round(a.top - b.top) + "px");
-        button.style.setProperty("--cds-trace-right", Math.round(b.right - a.left + 8) + "px");
+        button.style.setProperty("--cds-trace-right", Math.round(b.right - anchorLeft + 8) + "px");
         button.dataset.cdsTraceSeated = "1";
       }
       function sweep() {
@@ -8806,6 +9512,7 @@ window.__ModuleLoader__.load({
           next.get(node).set(name2, value);
         };
         for (const root of doc.querySelectorAll("[data-tool]")) {
+          if (typeof root.hasAttribute === "function" && root.hasAttribute("data-cds-tool-owned")) continue;
           if (!root.closest('[data-slot="tool.call.toolview"]') || !root.closest("[data-conversation-content]")) continue;
           for (const copy of copyButtons(root)) put(copy, COPY_ATTR);
           for (const button of root.querySelectorAll("button")) {
@@ -9550,13 +10257,27 @@ window.__ModuleLoader__.load({
     function createDiffView({ React: React2 }) {
       const h = React2.createElement;
       function rowNode(key, row, tokens, mark) {
+        const isMarked = function(at) {
+          return mark !== null && mark.all !== true && mark.indexes !== void 0 && mark.indexes.has(at);
+        };
         const spans = [];
-        for (let at = 0; at < tokens.length; at += 1) {
-          const props = { key: at, "data-cds-tok": tokens[at].kind };
-          if (mark !== null && (mark.all === true || mark.indexes.has(at))) {
-            props["data-cds-tok-diff"] = row.kind === "del" ? "del" : "add";
+        for (let at = 0; at < tokens.length; ) {
+          if (isMarked(at)) {
+            let end = at + 1;
+            while (end < tokens.length && isMarked(end)) end += 1;
+            const inner = [];
+            for (let index = at; index < end; index += 1) {
+              inner.push(h("span", { key: index, "data-cds-tok": tokens[index].kind }, tokens[index].text));
+            }
+            spans.push(h("span", {
+              key: "diff" + at,
+              "data-cds-tok-diff": row.kind === "del" ? "del" : "add"
+            }, inner));
+            at = end;
+          } else {
+            spans.push(h("span", { key: at, "data-cds-tok": tokens[at].kind }, tokens[at].text));
+            at += 1;
           }
-          spans.push(h("span", props, tokens[at].text));
         }
         return h(
           "div",
@@ -9784,6 +10505,851 @@ window.__ModuleLoader__.load({
           body.length > 0 ? h("div", { "data-cds-diffcard": "" }, body) : null
         );
       };
+    }
+
+    // client/src/tool-card.js
+    var TOOL_CARD_ATTR = "data-cds-tool-owned";
+    var TOOL_HEAD_ATTR = "data-cds-tool-head";
+    var TOOL_REQUEST_ATTR = "data-cds-tool-request";
+    var TOOL_RESPOND_ATTR = "data-cds-tool-respond";
+    var OUTPUT_LINE_LIMIT = 25;
+    var COPY_GLYPH = {
+      width: 12,
+      height: 12,
+      viewBox: "0 0 16 16",
+      fill: "none",
+      strokeWidth: 1
+    };
+    var INSPECT_PATH = "M6.5 2.5H3a.5.5 0 0 0-.5.5v10a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5V9.5M9 2.5h4.5V7M13.5 2.5l-7 7";
+    function createToolCard({ React: React2 }) {
+      const h = React2.createElement;
+      function CopyButton({ text, label, copiedLabel }) {
+        const [copied, setCopied] = React2.useState(false);
+        const timer = React2.useRef === void 0 ? { current: null } : React2.useRef(null);
+        React2.useEffect(function clearOnUnmount() {
+          return function clear() {
+            if (timer.current !== null) clearTimeout(timer.current);
+          };
+        }, []);
+        const copy = function copy2() {
+          const clipboard = typeof navigator === "undefined" ? void 0 : navigator.clipboard;
+          if (clipboard === void 0 || typeof clipboard.writeText !== "function") return;
+          void clipboard.writeText(text).then(function done() {
+            setCopied(true);
+            if (timer.current !== null) clearTimeout(timer.current);
+            timer.current = setTimeout(function decay() {
+              setCopied(false);
+            }, 1e3);
+          }, function failed() {
+          });
+        };
+        return h(
+          "button",
+          {
+            type: "button",
+            "data-dct-tool-copy": "",
+            className: "dct-tool-action dct-tool-copy",
+            "aria-label": label,
+            title: copied ? copiedLabel === void 0 ? label : copiedLabel : label,
+            "data-copied": copied ? "true" : void 0,
+            onClick: copy
+          },
+          copied ? h(
+            "svg",
+            Object.assign({}, COPY_GLYPH, { "aria-hidden": "true" }),
+            h("path", {
+              d: "M3.5 8.5l3 3 6-6",
+              stroke: "currentColor",
+              strokeWidth: 1.2,
+              strokeLinecap: "round",
+              strokeLinejoin: "round"
+            })
+          ) : h(
+            "svg",
+            Object.assign({}, COPY_GLYPH, { "aria-hidden": "true" }),
+            h("rect", { x: 1.52075, y: 4.07373, width: 10.3932, height: 10.3932, rx: 2, stroke: "currentColor" }),
+            h("path", {
+              d: "M11.9792 1.53296C13.36 1.53296 14.4792 2.65225 14.4792 4.03296V9.42847C14.4792 10.3756 13.9521 11.1987 13.1755 11.6228V10.3298C13.3652 10.0787 13.4792 9.7674 13.4792 9.42847V4.03296C13.4792 3.20453 12.8077 2.53296 11.9792 2.53296H6.58374C6.27966 2.53301 5.99684 2.6235 5.7605 2.77905H4.42358C4.85652 2.03463 5.66056 1.53304 6.58374 1.53296H11.9792Z",
+              fill: "currentColor"
+            })
+          )
+        );
+      }
+      function InspectButton({ onInspect, label }) {
+        return h("button", {
+          type: "button",
+          "data-dct-tool-inspect": "",
+          className: "dct-tool-action dct-tool-inspect",
+          title: label,
+          "aria-label": label,
+          onClick: onInspect
+        }, h("svg", {
+          width: 12,
+          height: 12,
+          viewBox: "0 0 16 16",
+          fill: "none",
+          xmlns: "http://www.w3.org/2000/svg",
+          "aria-hidden": "true"
+        }, h("path", {
+          d: INSPECT_PATH,
+          stroke: "currentColor",
+          strokeWidth: 1.2,
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          fill: "none"
+        })));
+      }
+      function RunningSpinner() {
+        return h("span", { "data-cds-tool-spinner": "", className: "dct-tool-spinner", "aria-hidden": "true" });
+      }
+      function StatusPill({ label, tone }) {
+        return h("span", {
+          "data-cds-tool-status": "",
+          "data-tone": tone === void 0 ? "neutral" : tone,
+          className: "dct-tool-status"
+        }, label);
+      }
+      function ToolCard(props) {
+        const [outputOpen, setOutputOpen] = React2.useState(false);
+        const state = typeof props.state === "string" ? props.state : "ok";
+        const running = state === "running" || state === "preparing";
+        const expanded = props.expanded === true;
+        const expandable = props.expandable === true;
+        const activate = expandable && typeof props.toggle === "function" ? props.toggle : void 0;
+        const onKeyDown = expandable && typeof props.toggle === "function" ? function onKeyDown2(event) {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          props.toggle();
+        } : void 0;
+        const request = props.request === void 0 ? null : props.request;
+        const output = props.output === void 0 ? null : props.output;
+        const note = props.note === void 0 ? null : props.note;
+        const requestActions = [];
+        if (request !== null && typeof props.inspect === "function") {
+          requestActions.push(h(InspectButton, {
+            key: "inspect",
+            onInspect: props.inspect,
+            label: props.inspectLabel === void 0 ? "Inspect" : props.inspectLabel
+          }));
+        }
+        if (request !== null && typeof props.copyText === "string" && props.copyText !== "") {
+          requestActions.push(h(CopyButton, {
+            key: "copy",
+            text: props.copyText,
+            label: props.copyLabel === void 0 ? "Copy" : props.copyLabel,
+            copiedLabel: props.copiedLabel
+          }));
+        }
+        const bodyActions = request === null && typeof props.inspect === "function" ? h(
+          "span",
+          { key: "body-actions", className: "dct-tool-actions dct-tool-body-actions" },
+          h(InspectButton, {
+            key: "inspect",
+            onInspect: props.inspect,
+            label: props.inspectLabel === void 0 ? "Inspect" : props.inspectLabel
+          })
+        ) : null;
+        const outputLines = typeof output === "string" ? output.split("\n") : null;
+        const lineCount = outputLines === null ? 0 : outputLines[outputLines.length - 1] === "" ? outputLines.length - 1 : outputLines.length;
+        const folded = lineCount > OUTPUT_LINE_LIMIT && outputOpen !== true;
+        const visibleOutput = folded && outputLines !== null ? outputLines.slice(0, OUTPUT_LINE_LIMIT).join("\n") : output;
+        const hiddenCount = lineCount - OUTPUT_LINE_LIMIT;
+        const expandTemplate = props.expandLabel === void 0 ? "Expand remaining {count} lines" : props.expandLabel;
+        const outputToggle = lineCount > OUTPUT_LINE_LIMIT ? h("button", {
+          key: "output-toggle",
+          type: "button",
+          "data-dct-tool-output-toggle": "",
+          className: "dct-tool-output-toggle",
+          "aria-expanded": outputOpen === true,
+          onClick: function toggleOutput() {
+            setOutputOpen(outputOpen !== true);
+          }
+        }, outputOpen === true ? props.collapseLabel === void 0 ? "Collapse" : props.collapseLabel : expandTemplate.replace("{count}", String(hiddenCount))) : null;
+        return h(
+          "div",
+          {
+            [TOOL_CARD_ATTR]: "",
+            "data-tool": props.toolName,
+            "data-state": state,
+            "data-expanded": expanded ? "true" : "false",
+            className: "dct-tool"
+          },
+          h(
+            "div",
+            {
+              [TOOL_HEAD_ATTR]: "",
+              className: "dct-tool-head" + (expandable ? " is-expandable" : ""),
+              role: expandable ? "button" : void 0,
+              tabIndex: expandable ? 0 : void 0,
+              "aria-expanded": expandable ? expanded : void 0,
+              onClick: activate,
+              onKeyDown
+            },
+            h(
+              "span",
+              { className: "dct-tool-chevron", "aria-hidden": "true" },
+              h("svg", {
+                width: 14,
+                height: 14,
+                viewBox: "0 0 16 16",
+                fill: "none",
+                xmlns: "http://www.w3.org/2000/svg",
+                strokeWidth: 1
+              }, h("path", { d: "M4 6l4 4 4-4", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round" }))
+            ),
+            running ? h(RunningSpinner, { key: "spinner" }) : null,
+            h("span", { className: "dct-tool-title" }, props.title),
+            typeof props.summary === "string" && props.summary !== "" ? h("span", { className: "dct-tool-summary" }, props.summary) : null,
+            typeof props.status === "string" && props.status !== "" ? h(StatusPill, { label: props.status, tone: props.statusTone }) : null
+          ),
+          expanded && (request !== null || output !== null || note !== null || bodyActions !== null) ? h(
+            "div",
+            { className: "dct-tool-body" },
+            bodyActions,
+            request !== null ? h("div", {
+              [TOOL_REQUEST_ATTR]: "",
+              className: "dct-tool-request",
+              "data-inspect": typeof props.inspect === "function" ? "" : void 0,
+              "data-copy": typeof props.copyText === "string" && props.copyText !== "" ? "" : void 0
+            }, request, requestActions.length > 0 ? h("span", { key: "actions", className: "dct-tool-actions" }, requestActions) : null) : null,
+            output !== null && typeof visibleOutput === "string" ? h("pre", { [TOOL_RESPOND_ATTR]: "", className: "dct-tool-respond" }, visibleOutput) : output !== null ? h("div", { [TOOL_RESPOND_ATTR]: "", className: "dct-tool-respond" }, output) : null,
+            outputToggle,
+            note !== null ? h("div", { className: "dct-tool-note" }, note) : null
+          ) : null
+        );
+      }
+      return { ToolCard, CopyButton, InspectButton, StatusPill, RunningSpinner };
+    }
+
+    // client/src/tool-model.js
+    function callOf2(block) {
+      if (block === null || typeof block !== "object") return null;
+      return Object.prototype.hasOwnProperty.call(block, "kind") ? block.call ?? null : block;
+    }
+    function isSettled(block) {
+      return block !== null && typeof block === "object" && Object.prototype.hasOwnProperty.call(block, "kind");
+    }
+    function readArguments(argsRaw) {
+      if (typeof argsRaw !== "string" || argsRaw === "") return null;
+      try {
+        const value = JSON.parse(argsRaw);
+        return typeof value === "object" && value !== null && Array.isArray(value) === false ? value : null;
+      } catch (error) {
+        return null;
+      }
+    }
+    function argsObject(block) {
+      const call = callOf2(block);
+      const raw = readArguments(call?.argsRaw);
+      const args = call?.args;
+      if (args === null || args === void 0 || typeof args !== "object") return raw;
+      if (raw !== null) return raw;
+      const out = {};
+      for (const key of ARG_KEYS) {
+        if (typeof args.has === "function" && args.has(key) && typeof args.complete === "function" && args.complete(key)) {
+          const value = typeof args.value === "function" ? args.value(key) : void 0;
+          if (value !== void 0) out[key] = value;
+        }
+      }
+      return out;
+    }
+    var ARG_KEYS = [
+      "command",
+      "description",
+      "workdir",
+      "run_in_background",
+      "pattern",
+      "path",
+      "include",
+      "queries",
+      "url",
+      "agent",
+      "agent_id",
+      "message",
+      "prompt",
+      "name",
+      "subject",
+      "target",
+      "file_path",
+      "content",
+      "old_string",
+      "new_string",
+      "todos"
+    ];
+    function argText(block, key) {
+      const args = callOf2(block)?.args;
+      if (args !== null && args !== void 0 && typeof args.text === "function") {
+        const value2 = args.text(key);
+        if (typeof value2 === "string") return value2;
+      }
+      const object = argsObject(block);
+      const value = object === null || object === void 0 ? void 0 : object[key];
+      return typeof value === "string" ? value : void 0;
+    }
+    function argBoolean(block, key) {
+      const args = callOf2(block)?.args;
+      if (args !== null && args !== void 0 && typeof args.value === "function" && typeof args.complete === "function" && args.complete(key)) {
+        const value2 = args.value(key);
+        if (typeof value2 === "boolean") return value2;
+      }
+      const object = argsObject(block);
+      const value = object === null || object === void 0 ? void 0 : object[key];
+      return typeof value === "boolean" ? value : void 0;
+    }
+    function firstLine(text) {
+      if (typeof text !== "string") return "";
+      const newline = text.indexOf("\n");
+      return newline === -1 ? text : text.slice(0, newline);
+    }
+    function resultText2(block) {
+      if (block === null || typeof block !== "object") return "";
+      const parts = [];
+      for (const part of Array.isArray(block.content) ? block.content : []) {
+        if (part !== null && typeof part === "object" && part.type === "text" && typeof part.text === "string") {
+          parts.push(part.text);
+        } else {
+          parts.push(JSON.stringify(part, null, 2));
+        }
+      }
+      if (parts.length === 0 && block.error !== void 0 && block.error !== null) {
+        parts.push(String(block.error.name ?? "Error") + ": " + String(block.error.code ?? ""));
+      }
+      return parts.join("\n");
+    }
+    function toolState(block) {
+      if (!isSettled(block)) return block !== null && block?.phase === "preparing" ? "preparing" : "running";
+      const stopped = typeof block.meta === "object" && block.meta !== null && !Array.isArray(block.meta) && block.meta.stopped === true;
+      if (block.error?.code === "interrupted") return "stopped";
+      if (block.isError || stopped) return "error";
+      return "ok";
+    }
+    var OPERATORS = ["&&", "||", "|", ";", ">>", ">", "<"];
+    var WORD_BREAK = /* @__PURE__ */ new Set([" ", "	", "\n", "|", ";", ">", "<", '"', "'"]);
+    function tokenizeShell(command) {
+      const tokens = [];
+      if (typeof command !== "string" || command === "") return tokens;
+      let i = 0;
+      let expectCommand = true;
+      while (i < command.length) {
+        const ch = command[i];
+        if (ch === " " || ch === "	" || ch === "\n") {
+          const start = i;
+          while (i < command.length && (command[i] === " " || command[i] === "	" || command[i] === "\n")) i += 1;
+          tokens.push({ text: command.slice(start, i), kind: "plain" });
+          continue;
+        }
+        if (ch === '"' || ch === "'") {
+          const quote = ch;
+          let j2 = i + 1;
+          while (j2 < command.length) {
+            if (quote === '"' && command[j2] === "\\") {
+              j2 += 2;
+              continue;
+            }
+            if (command[j2] === quote) {
+              j2 += 1;
+              break;
+            }
+            j2 += 1;
+          }
+          tokens.push({ text: command.slice(i, j2), kind: "string" });
+          i = j2;
+          expectCommand = false;
+          continue;
+        }
+        const operator = OPERATORS.find(function(candidate) {
+          return command.startsWith(candidate, i);
+        });
+        if (operator !== void 0) {
+          tokens.push({ text: operator, kind: "operator" });
+          i += operator.length;
+          expectCommand = true;
+          continue;
+        }
+        let j = i;
+        while (j < command.length && !WORD_BREAK.has(command[j])) j += 1;
+        const word = command.slice(i, j);
+        if (expectCommand) {
+          tokens.push({ text: word, kind: "command" });
+          expectCommand = false;
+        } else {
+          tokens.push({ text: word, kind: word.startsWith("-") ? "flag" : "arg" });
+        }
+        i = j;
+      }
+      return tokens;
+    }
+    function parseExitStatus(text) {
+      if (typeof text !== "string") return { output: "", exitCode: void 0, signal: void 0 };
+      let output = text;
+      let exitCode;
+      let signal;
+      const signalTail = /\n\[killed by signal: ([^\]\n]+)\]\s*$/.exec(output);
+      if (signalTail !== null && signalTail[1] !== void 0) {
+        output = output.slice(0, signalTail.index);
+        signal = signalTail[1];
+        return { output, exitCode, signal };
+      }
+      const exitTail = /\n\[exit code: (-?\d+|null)\]\s*$/.exec(output);
+      if (exitTail !== null && exitTail[1] !== void 0) {
+        output = output.slice(0, exitTail.index);
+        exitCode = exitTail[1] === "null" ? null : Number(exitTail[1]);
+        return { output, exitCode, signal };
+      }
+      const banner = /^\[[^\]\n]*?\] exit (\d+)(?: · (?:host|direct)(?: \(unsandboxed\))?)?(?:\n|$)/.exec(output);
+      if (banner !== null && banner[1] !== void 0) {
+        output = output.slice(banner[0].length);
+        exitCode = Number(banner[1]);
+        return { output, exitCode, signal };
+      }
+      return { output, exitCode: void 0, signal };
+    }
+    function parseMessageReceipt(text) {
+      if (typeof text !== "string") return { kind: "text", rest: "" };
+      const trimmed = text.trim();
+      if (trimmed.startsWith("{")) {
+        try {
+          const value = JSON.parse(trimmed);
+          if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+            const status = typeof value.status === "string" ? value.status : "";
+            const kind = status === "accepted" || status === "queued" || status === "delivered" ? status : null;
+            if (kind !== null) {
+              const extra = typeof value.message === "string" && value.message.trim() !== "" ? value.message.trim() : typeof value.error === "string" && value.error.trim() !== "" ? value.error.trim() : "";
+              return { kind, rest: extra };
+            }
+          }
+        } catch (error) {
+        }
+      }
+      if (/^message delivered to agent\b/i.test(trimmed)) return { kind: "delivered", rest: "" };
+      return { kind: "text", rest: text };
+    }
+    function stripAnsi(text) {
+      return typeof text !== "string" ? "" : text.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, "");
+    }
+    function terminalStatusLabel(t, state, exitCode, signal, background) {
+      if (background === true) return t("tool.bash.background");
+      if (signal !== void 0) return t("tool.exit.signal", { signal });
+      if (exitCode === null) return t("tool.exit.none");
+      if (exitCode !== void 0 && exitCode !== 0) return t("tool.exit.code", { code: exitCode });
+      if (state === "stopped") return t("tool.status.stopped");
+      if (state === "error") return t("tool.status.failed");
+      return "";
+    }
+    function terminalStatusTone(state, exitCode, signal) {
+      if (state === "stopped") return "warn";
+      if (signal !== void 0) return "error";
+      if (exitCode !== void 0 && exitCode !== 0) return "error";
+      if (exitCode === null) return "error";
+      if (state === "error") return "error";
+      return "neutral";
+    }
+    function searchMeta(block) {
+      if (!isSettled(block) || block.isError) return null;
+      if (typeof block.meta !== "object" || block.meta === null || Array.isArray(block.meta)) return null;
+      const meta = block.meta;
+      if (typeof meta.truncated !== "boolean" || typeof meta.total !== "number") return null;
+      if (meta.shape === "matches" && Array.isArray(meta.files)) {
+        const files = [];
+        for (const file of meta.files) {
+          if (file === null || typeof file !== "object" || typeof file.path !== "string" || !Array.isArray(file.matches)) return null;
+          const matches = [];
+          for (const match of file.matches) {
+            if (match === null || typeof match !== "object") return null;
+            if (typeof match.lineNumber !== "number" || typeof match.line !== "string") return null;
+            matches.push({ lineNumber: match.lineNumber, line: match.line });
+          }
+          files.push({ path: file.path, matches });
+        }
+        return { shape: "matches", files, truncated: meta.truncated, total: meta.total };
+      }
+      if (meta.shape === "paths" && Array.isArray(meta.paths) && meta.paths.every((path) => typeof path === "string")) {
+        return { shape: "paths", paths: meta.paths.slice(), truncated: meta.truncated, total: meta.total };
+      }
+      return null;
+    }
+    function webMeta(block, toolName) {
+      if (!isSettled(block) || block.isError) return null;
+      if (typeof block.meta !== "object" || block.meta === null || Array.isArray(block.meta)) return null;
+      const meta = block.meta;
+      if (typeof meta.truncated !== "boolean") return null;
+      if (toolName === "web_search") {
+        if (!Array.isArray(meta.sources)) return null;
+        const sources = [];
+        for (const source of meta.sources) {
+          if (source === null || typeof source !== "object" || typeof source.url !== "string") return null;
+          sources.push({
+            url: source.url,
+            title: typeof source.title === "string" ? source.title : void 0,
+            snippet: typeof source.snippet === "string" ? source.snippet : void 0
+          });
+        }
+        return { kind: "search", answer: typeof meta.answer === "string" ? meta.answer : void 0, sources, truncated: meta.truncated };
+      }
+      if (toolName === "web_fetch") {
+        if (typeof meta.url !== "string" || typeof meta.statusCode !== "number") return null;
+        return { kind: "fetch", url: meta.url, statusCode: meta.statusCode, truncated: meta.truncated };
+      }
+      return null;
+    }
+    function todoItems(block) {
+      const object = argsObject(block);
+      const todos = object === null || object === void 0 ? void 0 : object.todos;
+      if (!Array.isArray(todos)) return null;
+      const items = [];
+      for (const item of todos) {
+        if (item === null || typeof item !== "object") return null;
+        const content2 = typeof item.content === "string" ? item.content : void 0;
+        if (content2 === void 0) return null;
+        const status = typeof item.status === "string" ? item.status : "pending";
+        items.push({ content: content2, status });
+      }
+      return items;
+    }
+
+    // client/src/tool-views.js
+    function createToolViewEntries({ React: React2 }) {
+      const { ToolCard } = createToolCard({ React: React2 });
+      const h = React2.createElement;
+      const DiffView = createDiffView({ React: React2 });
+      function field(label, value) {
+        if (value === void 0 || value === null || value === "") return null;
+        return h(
+          "div",
+          { className: "dct-field" },
+          h("span", { className: "dct-field-label" }, label),
+          h("span", { className: "dct-field-value" }, value)
+        );
+      }
+      function outputOf(text) {
+        return typeof text === "string" && text !== "" ? text : null;
+      }
+      function pathNode(path, onOpen, line) {
+        if (typeof onOpen !== "function") return h("span", { className: "dct-path" }, path);
+        return h("button", {
+          type: "button",
+          className: "dct-path dct-path-button",
+          onClick: function open(event) {
+            event.stopPropagation();
+            if (line === void 0) onOpen(path);
+            else onOpen(path, { line });
+          }
+        }, path);
+      }
+      function BashView(props) {
+        const t = makeT(props.t);
+        const block = props.block;
+        const disclosure = props.useDisclosure();
+        const state = toolState(block);
+        const command = argText(block, "command") ?? "";
+        const description = argText(block, "description") ?? "";
+        const workdir = argText(block, "workdir") ?? "";
+        const background = argBoolean(block, "run_in_background") === true;
+        let output = "";
+        let exitCode;
+        let signal;
+        if (isSettled(block)) {
+          const parsed = parseExitStatus(resultText2(block));
+          output = stripAnsi(parsed.output);
+          exitCode = parsed.exitCode;
+          signal = parsed.signal;
+        }
+        const failed = isSettled(block) && !block.isError && (exitCode !== void 0 && exitCode !== 0 || signal !== void 0);
+        const effectiveState = state === "ok" && failed ? "error" : state;
+        const status = terminalStatusLabel(t, effectiveState, exitCode, signal, background);
+        const title = description !== "" ? firstLine(description) : command !== "" ? firstLine(command) : effectiveState === "running" || effectiveState === "preparing" ? t("tool.bash.running") : t("tool.bash.done");
+        const expandable = command !== "" || output !== "";
+        const longWorkdir = workdir.length > 48;
+        const request = command === "" ? null : h(
+          "div",
+          { className: "dct-command-block" },
+          longWorkdir ? h("div", { className: "dct-tool-workdir" }, workdir) : null,
+          h(
+            "span",
+            { className: "dct-command-line" },
+            h("span", { className: "dct-prompt", "aria-hidden": "true" }, "$"),
+            h("code", { className: "dct-command" }, tokenizeShell(command).map(function(token, index) {
+              return h("span", { key: index, "data-token": token.kind }, token.text);
+            }))
+          )
+        );
+        return h(ToolCard, {
+          toolName: props.toolName,
+          title,
+          summary: longWorkdir ? "" : workdir,
+          state: effectiveState,
+          expanded: disclosure.expanded === true,
+          toggle: disclosure.toggle,
+          expandable,
+          status,
+          statusTone: terminalStatusTone(effectiveState, exitCode, signal),
+          request,
+          copyText: command,
+          output: outputOf(output),
+          inspect: props.inspect,
+          copyLabel: t("tool.copyCommand"),
+          copiedLabel: t("tool.copied"),
+          inspectLabel: t("tool.inspect"),
+          expandLabel: t("tool.output.expand"),
+          collapseLabel: t("tool.output.collapse")
+        });
+      }
+      function SearchView(props) {
+        const t = makeT(props.t);
+        const block = props.block;
+        const disclosure = props.useDisclosure();
+        const toolName = props.toolName === "glob" ? "glob" : "grep";
+        const pattern = argText(block, "pattern") ?? "";
+        const path = argText(block, "path") ?? "";
+        const include = argText(block, "include") ?? "";
+        const state = toolState(block);
+        const meta = searchMeta(block);
+        const total = meta === null ? null : meta.total;
+        const status = total === null ? "" : t("tool.search.count", { count: total });
+        const title = toolName === "grep" ? t("tool.grep") : t("tool.glob");
+        const summary = [pattern, path].filter(Boolean).join(" \xB7 ");
+        const request = h(
+          "div",
+          { className: "dct-search-request" },
+          h(
+            "div",
+            { className: "dct-search-pattern" },
+            h("span", { className: "dct-request-label" }, t("tool.search.pattern")),
+            h("code", {}, pattern)
+          ),
+          field(t("tool.search.path"), path),
+          field(t("tool.search.include"), include)
+        );
+        let output = null;
+        if (isSettled(block)) {
+          if (meta === null) {
+            output = outputOf(resultText2(block));
+          } else if (meta.shape === "matches") {
+            const groups = meta.files.map(function(file, fileIndex) {
+              return h(
+                "div",
+                { key: file.path + fileIndex, className: "dct-search-file" },
+                pathNode(file.path, props.openFile),
+                h("div", { className: "dct-search-lines" }, file.matches.map(function(match, index) {
+                  return h(
+                    "div",
+                    { key: index, className: "dct-search-line" },
+                    h("span", { className: "dct-search-number" }, String(match.lineNumber)),
+                    h("code", { className: "dct-search-text" }, match.line)
+                  );
+                }))
+              );
+            });
+            const notice = meta.truncated ? searchRecoveryNotice(resultText2(block)) : null;
+            output = h("div", { className: "dct-search-output" }, groups.length === 0 ? h("div", { className: "dct-search-empty" }, t("tool.search.none")) : groups, notice === null ? null : h("div", { className: "dct-search-recovery" }, notice));
+          } else {
+            output = h("div", { className: "dct-search-output" }, meta.paths.length === 0 ? h("div", { className: "dct-search-empty" }, t("tool.search.none")) : h("div", { className: "dct-search-paths" }, meta.paths.map(function(item, index) {
+              return h("div", { key: item + index, className: "dct-search-path" }, pathNode(item, props.openFile));
+            })));
+          }
+        }
+        return h(ToolCard, {
+          toolName: props.toolName,
+          title,
+          summary,
+          state,
+          expanded: disclosure.expanded === true,
+          toggle: disclosure.toggle,
+          expandable: pattern !== "" || output !== null,
+          status,
+          statusTone: "neutral",
+          request,
+          copyText: pattern,
+          output,
+          inspect: props.inspect,
+          copyLabel: t("tool.copy"),
+          copiedLabel: t("tool.copied"),
+          inspectLabel: t("tool.inspect"),
+          expandLabel: t("tool.output.expand"),
+          collapseLabel: t("tool.output.collapse")
+        });
+      }
+      function MessageView(props) {
+        const t = makeT(props.t);
+        const block = props.block;
+        const disclosure = props.useDisclosure();
+        const state = toolState(block);
+        const known = argsObject(block);
+        const knownAgent = known === null || known === void 0 ? void 0 : known.agent_id;
+        const agent = argText(block, "target") ?? argText(block, "agent") ?? argText(block, "agent_id") ?? (typeof knownAgent === "number" ? String(knownAgent) : "") ?? "";
+        const message = argText(block, "message") ?? "";
+        const settled = isSettled(block);
+        const receipt = settled && !block.isError ? parseMessageReceipt(resultText2(block)) : null;
+        const output = receipt !== null ? outputOf(receipt.rest) : settled ? outputOf(resultText2(block)) : null;
+        const recipient = agent === "" ? "" : t("tool.recipient", { name: agent });
+        const receiptLabel = receipt === null || receipt.kind === "text" ? "" : t("tool.message." + receipt.kind);
+        const status = receiptLabel === "" ? recipient : recipient === "" ? receiptLabel : recipient + " \xB7 " + receiptLabel;
+        const request = h(
+          "div",
+          { className: "dct-message-request" },
+          h(
+            "div",
+            { className: "dct-message-head" },
+            h("span", { className: "dct-request-label" }, t("tool.message.to")),
+            h("span", { className: "dct-message-target" }, agent === "" ? t("tool.message.unknown") : agent)
+          ),
+          message === "" ? null : h("div", { className: "dct-message-body" }, message)
+        );
+        return h(ToolCard, {
+          toolName: props.toolName,
+          title: t("tool.sendMessage"),
+          summary: firstLine(message),
+          state,
+          expanded: disclosure.expanded === true,
+          toggle: disclosure.toggle,
+          expandable: agent !== "" || message !== "" || output !== null,
+          status,
+          statusTone: state === "error" ? "error" : "neutral",
+          request,
+          copyText: message,
+          output,
+          inspect: props.inspect,
+          copyLabel: t("tool.copy"),
+          copiedLabel: t("tool.copied"),
+          inspectLabel: t("tool.inspect"),
+          expandLabel: t("tool.output.expand"),
+          collapseLabel: t("tool.output.collapse")
+        });
+      }
+      function WebView(props) {
+        const t = makeT(props.t);
+        const block = props.block;
+        const disclosure = props.useDisclosure();
+        const state = toolState(block);
+        const toolName = props.toolName === "web_fetch" ? "web_fetch" : "web_search";
+        const args = argsObject(block) ?? {};
+        const queries = Array.isArray(args.queries) ? args.queries.filter((query) => typeof query === "string" && query !== "") : [];
+        const url = typeof args.url === "string" ? args.url : "";
+        const meta = webMeta(block, toolName);
+        const status = meta === null ? "" : meta.kind === "search" ? t("tool.web.sources", { count: meta.sources.length }) : String(meta.statusCode);
+        const title = toolName === "web_search" ? t("tool.webSearch") : t("tool.webFetch");
+        const summary = toolName === "web_search" ? queries.join(", ") : url;
+        let request;
+        if (toolName === "web_search") {
+          request = h("div", { className: "dct-web-request" }, queries.map(function(query, index) {
+            return h(
+              "div",
+              { key: index, className: "dct-web-query" },
+              h("span", { className: "dct-request-label" }, t("tool.web.query")),
+              h("code", {}, query)
+            );
+          }));
+        } else {
+          request = h(
+            "div",
+            { className: "dct-web-request" },
+            h(
+              "div",
+              { className: "dct-web-url" },
+              h("span", { className: "dct-request-label" }, t("tool.web.url")),
+              h("code", {}, url)
+            )
+          );
+        }
+        let output = null;
+        if (isSettled(block)) {
+          if (meta === null) {
+            output = outputOf(resultText2(block));
+          } else if (meta.kind === "search") {
+            const nodes = [];
+            if (meta.answer !== void 0 && meta.answer !== "") {
+              nodes.push(h("div", { key: "answer", className: "dct-web-answer" }, meta.answer));
+            }
+            for (let index = 0; index < meta.sources.length; index += 1) {
+              const source = meta.sources[index];
+              nodes.push(h(
+                "div",
+                { key: "source" + index, className: "dct-web-source" },
+                h("a", {
+                  className: "dct-web-source-title",
+                  href: source.url,
+                  target: "_blank",
+                  rel: "noopener noreferrer"
+                }, source.title === void 0 || source.title === "" ? source.url : source.title),
+                source.snippet === void 0 ? null : h("div", { className: "dct-web-snippet" }, source.snippet)
+              ));
+            }
+            if (nodes.length === 0) nodes.push(h("div", { key: "empty", className: "dct-web-empty" }, t("tool.search.none")));
+            output = h("div", { className: "dct-web-output" }, nodes);
+          } else {
+            output = outputOf(resultText2(block));
+          }
+        }
+        return h(ToolCard, {
+          toolName: props.toolName,
+          title,
+          summary,
+          state,
+          expanded: disclosure.expanded === true,
+          toggle: disclosure.toggle,
+          expandable: request !== null || output !== null,
+          status,
+          statusTone: meta !== null && meta.kind === "fetch" && meta.statusCode >= 400 ? "error" : "neutral",
+          request,
+          copyText: toolName === "web_search" ? queries.join("\n") : url,
+          output,
+          inspect: props.inspect,
+          copyLabel: t("tool.copy"),
+          copiedLabel: t("tool.copied"),
+          inspectLabel: t("tool.inspect"),
+          expandLabel: t("tool.output.expand"),
+          collapseLabel: t("tool.output.collapse")
+        });
+      }
+      function TodoView(props) {
+        const t = makeT(props.t);
+        const block = props.block;
+        const disclosure = props.useDisclosure();
+        const state = toolState(block);
+        const items = todoItems(block);
+        const done = items === null ? 0 : items.filter((item) => item.status === "completed").length;
+        const total = items === null ? 0 : items.length;
+        const status = items === null ? "" : t("tool.todo.progress", { done, total });
+        const request = items === null ? null : h("div", { className: "dct-todo-list" }, items.map(function(item, index) {
+          return h(
+            "div",
+            { key: index, className: "dct-todo-item", "data-status": item.status },
+            h("span", { className: "dct-todo-check", "aria-hidden": "true" }, item.status === "completed" ? "\u2713" : item.status === "in_progress" ? "\u25D0" : "\u25CB"),
+            h("span", { className: "dct-todo-text" }, item.content)
+          );
+        }));
+        return h(ToolCard, {
+          toolName: props.toolName,
+          title: t("tool.todo"),
+          summary: "",
+          state,
+          expanded: disclosure.expanded === true,
+          toggle: disclosure.toggle,
+          expandable: request !== null || isSettled(block) && resultText2(block) !== "",
+          status,
+          statusTone: "neutral",
+          request,
+          copyText: items === null ? "" : items.map((item) => item.content).join("\n"),
+          output: isSettled(block) ? outputOf(resultText2(block)) : null,
+          inspect: props.inspect,
+          copyLabel: t("tool.copy"),
+          copiedLabel: t("tool.copied"),
+          inspectLabel: t("tool.inspect"),
+          expandLabel: t("tool.output.expand"),
+          collapseLabel: t("tool.output.collapse")
+        });
+      }
+      const entries = [];
+      const add = function(keys, component) {
+        for (const key of keys) entries.push({ key, component });
+      };
+      add(["edit", "write"], DiffView);
+      add(["bash", "pwsh"], BashView);
+      add(["grep", "glob"], SearchView);
+      add(["send_message"], MessageView);
+      add(["web_search", "web_fetch"], WebView);
+      add(["todo_write"], TodoView);
+      return entries;
     }
 
     // client/src/section.js
@@ -10209,8 +11775,7 @@ window.__ModuleLoader__.load({
           return;
         }
         ctx.effect(function() {
-          const DiffView = createDiffView({ React: React2 });
-          const wireNames = ["edit", "write"];
+          const entries = createToolViewEntries({ React: React2 });
           let off = null;
           const sync = function() {
             const state = settings2.getState();
@@ -10218,24 +11783,16 @@ window.__ModuleLoader__.load({
             if (wanted === (off !== null)) return;
             if (wanted) {
               off = slots.inject("tool.call.toolview", function() {
-                return wireNames.map(function(key) {
+                return entries.map(function(entry) {
                   return slots.register({
                     name: "tool.call.toolview",
-                    key,
-                    // WITHOUT THIS THE CARD IS ALWAYS ENGLISH. `locale: ns` is what
-                    // makes the outlet inject `t` into the component; a card that
-                    // declares none gets no translator, and `makeT(undefined)` then
-                    // answers from the embedded `en` table. In a Chinese UI that is
-                    // how this row ended up saying "Writing write".
+                    key: entry.key,
+                    // `locale: ns` is what makes the outlet inject `t` into the
+                    // component; without it a card answers from the embedded
+                    // English table even in a Chinese UI.
                     locale: LOCALE_NS,
-                    // LOW WINS. The keyed seat elects by ASCENDING priority and keeps
-                    // the first live entry, so a LOWER number shadows a higher one.
-                    // The host's own FileMutationRow sits at 0; registering at 100
-                    // lost to it (measured in the live registry: ours listed at
-                    // priority 100 with active false, the host at 0 with active true,
-                    // and no diff card ever rendered). -1 sorts ahead of it.
                     priority: -1
-                  }, DiffView);
+                  }, entry.component);
                 });
               });
               return;
@@ -10251,7 +11808,7 @@ window.__ModuleLoader__.load({
             if (typeof off === "function") off();
             off = null;
           };
-        }, "dsh-cds-theme: diff card view");
+        }, "dsh-cds-theme: tool card registry");
         const locale = ctx.locale === void 0 || ctx.locale === null ? null : ctx.locale;
         const t = locale !== null && typeof locale.bind === "function" ? locale.bind(LOCALE_NS) : null;
         const section = {
@@ -10274,13 +11831,34 @@ window.__ModuleLoader__.load({
         ctx.effect(function() {
           if (typeof document === "undefined") return function() {
           };
-          const marker = createAppearanceIconMarker(document);
-          const labels = [en["appearance.nav"], zh["appearance.nav"]];
-          marker.start(function() {
-            return labels;
-          });
+          let controller = null;
+          const sync = function() {
+            const state = settings2.getState();
+            const wanted = state.enabled !== false && state.refine !== false;
+            if (wanted === (controller !== null)) return;
+            if (wanted) {
+              controller = installAppearanceNavIcon({
+                slots,
+                React: React2,
+                document,
+                sectionId: APPEARANCE_SECTION_ID,
+                labels: [en["appearance.nav"], zh["appearance.nav"]],
+                warn: function(message) {
+                  console.warn("dsh-cds-theme: " + message);
+                }
+              });
+              return;
+            }
+            const current2 = controller;
+            controller = null;
+            if (current2 !== null) current2.dispose();
+          };
+          sync();
+          const unsubscribe = typeof settings2.subscribe === "function" ? settings2.subscribe(sync) : null;
           return function() {
-            marker.stop();
+            if (typeof unsubscribe === "function") unsubscribe();
+            if (controller !== null) controller.dispose();
+            controller = null;
           };
         }, "dsh-cds-theme: nav icon");
       }

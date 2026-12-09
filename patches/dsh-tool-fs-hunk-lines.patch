@@ -4,8 +4,8 @@
 # has to be paired with patches/dsh-web-frontend-diff-start.patch to reach the screen.
 #
 # APPLIES TO: the SHIPPED bundled files inside the Electron asar, not upstream package source.
-#   1) dsh/node_modules/@deepseek-ai/dsh-tool-fs/lib/index.js            (dsh-tool-fs 0.2.1-rc.2)
-#   2) dsh/node_modules/@deepseek-ai/dsh-client-ui-tool/lib/client.js   (dsh-client-ui-tool 0.2.1-rc.2)
+#   1) dsh/node_modules/@deepseek-ai/dsh-tool-fs/lib/index.js            (dsh-tool-fs 0.2.1-rc.2 / 0.2.1-rc.5 / 0.2.2-rc.5)
+#   2) dsh/node_modules/@deepseek-ai/dsh-client-ui-tool/lib/client.js   (dsh-client-ui-tool 0.2.1-rc.2 / 0.2.1-rc.5 / 0.2.2-rc.5)
 # Both paths are archive-relative, i.e. relative to the root the asar header describes
 # (…/resources/app.asar). Apply from a directory that mirrors that root:
 #

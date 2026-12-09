@@ -3,16 +3,16 @@ import { LOCALE_NS, en, zh, makeT } from './locales.js'
 import { createGreetingMarker } from './hero.js'
 import { createHeroComposerVisibility } from './hero-composer.js'
 import { createTableMarker } from './markdown.js'
-import { createAppearanceIconMarker } from './navicon.js'
+import { installAppearanceNavIcon } from './navicon-slot.js'
 import { createPasteConverter } from './paste.js'
 import { createHeroOcean } from './ocean.js'
 import { createDiffNumberMarker } from './diffnumbers.js'
 import { installVariantHooks } from './varianthooks.js'
 import { createNativeCopyMarker } from './native-copy.js'
 import { createToolChromeMarker } from './tool-chrome.js'
-import { createDiffView } from './diffview.js'
+import { createToolViewEntries } from './tool-views.js'
 import {
-  appearanceSectionOptions, createAppearanceSection, registerSettingsRows,
+  APPEARANCE_SECTION_ID, appearanceSectionOptions, createAppearanceSection, registerSettingsRows,
 } from './section.js'
 
 // ------------------------------------------------------------ lifecycle
@@ -335,26 +335,27 @@ export function createLifecycle({ settings, bridge, styles, panel, React, primit
       return
     }
 
-    // ------------------------------------------------- the diff card view
+    // ------------------------------------------------ tool card registry
     //
-    // `edit` and `write` are the two tools whose host card is the diff the
-    // theme cannot colour (see `diffview.js`). Registering their
-    // `tool.call.toolview` cells is what puts this plugin's card in the
-    // transcript; `priority: 100` outranks the host's own `FileMutationRow`,
-    // which registers without a rank.
+    // Every tool view the theme owns registers through ONE ledger: `edit` /
+    // `write` keep the tokenised diff card (`diffview.js`), while the rest of
+    // the whitelist (`bash`, `grep`, `send_message`, `web_*`, `todo_write`)
+    // reads through the shared three-part `ToolCard` shell (`tool-views.js`).
+    // Keeping them together is what makes the switch contract single-source:
+    // `enabled && refine` installs the whole set and removing either switch
+    // disposes every registration at once, leaving no card and no orphan
+    // stylesheet behind. Tools outside the whitelist keep the host's view.
     //
-    // WHY IT FOLLOWS `refine`. The card's rules live in `diffCardRules()`,
-    // inside the component half of the sheet. A view that stayed registered
-    // with its rules switched off would REPLACE the host's styled card with a
-    // bare one — strictly worse than not having the view. So the registration
-    // and the rules travel on the same switch, and turning refinement off
-    // hands the conversation back to the host's card.
+    // WHY `refine`. The card's rules live in `toolCardRules()` / `diffCardRules()`
+    // inside the component half of the sheet. A view that stayed registered with
+    // its rules switched off would REPLACE the host's styled card with a bare
+    // one — strictly worse than not having the view. So registration and rules
+    // travel on the same switch.
     //
-    // The disposer from `slots.inject` removes both cells, so a disable/enable
-    // cycle cannot leave two registered occupants on one key.
+    // LOW WINS. The keyed seat elects by ASCENDING priority and keeps the first
+    // live entry, so -1 shadows the host's own registrations at 0.
     ctx.effect(function () {
-      const DiffView = createDiffView({ React: React })
-      const wireNames = ['edit', 'write']
+      const entries = createToolViewEntries({ React: React })
       let off = null
       const sync = function () {
         const state = settings.getState()
@@ -362,24 +363,16 @@ export function createLifecycle({ settings, bridge, styles, panel, React, primit
         if (wanted === (off !== null)) return
         if (wanted) {
           off = slots.inject('tool.call.toolview', function () {
-            return wireNames.map(function (key) {
+            return entries.map(function (entry) {
               return slots.register({
                 name: 'tool.call.toolview',
-                key: key,
-                // WITHOUT THIS THE CARD IS ALWAYS ENGLISH. `locale: ns` is what
-                // makes the outlet inject `t` into the component; a card that
-                // declares none gets no translator, and `makeT(undefined)` then
-                // answers from the embedded `en` table. In a Chinese UI that is
-                // how this row ended up saying "Writing write".
+                key: entry.key,
+                // `locale: ns` is what makes the outlet inject `t` into the
+                // component; without it a card answers from the embedded
+                // English table even in a Chinese UI.
                 locale: LOCALE_NS,
-                // LOW WINS. The keyed seat elects by ASCENDING priority and keeps
-                // the first live entry, so a LOWER number shadows a higher one.
-                // The host's own FileMutationRow sits at 0; registering at 100
-                // lost to it (measured in the live registry: ours listed at
-                // priority 100 with active false, the host at 0 with active true,
-                // and no diff card ever rendered). -1 sorts ahead of it.
                 priority: -1,
-              }, DiffView)
+              }, entry.component)
             })
           })
           return
@@ -395,7 +388,7 @@ export function createLifecycle({ settings, bridge, styles, panel, React, primit
         if (typeof off === 'function') off()
         off = null
       }
-    }, 'dsh-cds-theme: diff card view')
+    }, 'dsh-cds-theme: tool card registry')
 
     // ------------------------------------------------------ settings rows
     //
@@ -427,23 +420,50 @@ export function createLifecycle({ settings, bridge, styles, panel, React, primit
       return function () { rows.dispose() }
     }, 'dsh-cds-theme: settings rows')
 
-    // The settings NAV icon. The host draws nav glyphs from a hardcoded
-    // if-chain (`ui-settings-general:244-266`) and falls back to a gear for any
-    // id it does not know, so our page currently shows the same glyph as
-    // 「通用」. A registration cannot supply an icon, so `navicon.js` finds the
-    // button structurally (settings dialog → nav button whose label is ours),
-    // inserts this plugin's own SVG and hides the host's — restoring it on
-    // dispose. Both language labels are passed so a switch back and forth keeps
-    // finding the button; a host that renames or omits the nav simply leaves the
-    // host glyph in place.
+    // The settings NAV icon, through the official seat first.
+    //
+    // 0.2.2-rc.5 exposes `settings.section.icon` (a root-scoped list keyed by
+    // the section id), and the settings shell renders it with
+    // `only: row.id, fallback: navIcon(row.id)`. Registering the same id as
+    // our `settings.section` entry replaces the fallback gear with the theme's
+    // own glyph — no DOM search, no mutation of React-owned children.
+    //
+    // FEATURE DETECTION, NOT A VERSION CHECK. `slots.inject(key, cb)` runs the
+    // callback only when that key is declared. The callback's synchronous
+    // execution is the capability probe: when it runs, the slot exists and the
+    // DOM fallback never starts. On an older host that never declares the key,
+    // a zero-delay timer starts `navicon.js`'s structural marker, which is the
+    // exact pre-0.2.2 contract. If the declaration arrives late, the icon
+    // registration stops the fallback and removes any DOM marks it left.
     ctx.effect(function () {
       if (typeof document === 'undefined') return function () {}
-      const marker = createAppearanceIconMarker(document)
-      const labels = [en['appearance.nav'], zh['appearance.nav']]
-      marker.start(function () {
-        return labels
-      })
-      return function () { marker.stop() }
+      let controller = null
+      const sync = function () {
+        const state = settings.getState()
+        const wanted = state.enabled !== false && state.refine !== false
+        if (wanted === (controller !== null)) return
+        if (wanted) {
+          controller = installAppearanceNavIcon({
+            slots: slots,
+            React: React,
+            document: document,
+            sectionId: APPEARANCE_SECTION_ID,
+            labels: [en['appearance.nav'], zh['appearance.nav']],
+            warn: function (message) { console.warn('dsh-cds-theme: ' + message) },
+          })
+          return
+        }
+        const current = controller
+        controller = null
+        if (current !== null) current.dispose()
+      }
+      sync()
+      const unsubscribe = typeof settings.subscribe === 'function' ? settings.subscribe(sync) : null
+      return function () {
+        if (typeof unsubscribe === 'function') unsubscribe()
+        if (controller !== null) controller.dispose()
+        controller = null
+      }
     }, 'dsh-cds-theme: nav icon')
   }
 

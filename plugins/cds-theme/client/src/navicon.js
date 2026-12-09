@@ -1,8 +1,14 @@
 /**
- * The 「外观与排版 / Appearance & type」 settings-page icon.
+ * The 「外观与排版 / Appearance & type」 settings-page icon — legacy DOM fallback.
  *
- * WHY THIS FILE EXISTS. The settings sidebar draws each nav entry's glyph from a
- * hardcoded if-chain in the host —
+ * 0.2.2-rc.5 exposes the official `settings.section.icon` list slot, and
+ * `navicon-slot.js` registers our glyph there. This module remains the
+ * capability fallback for older hosts whose settings shell renders only the
+ * hardcoded `navIcon(id)` if-chain and has no icon seat; `lifecycle.js` probes
+ * the slot first and only starts this marker when the key never arrives.
+ *
+ * WHY THIS FILE STILL EXISTS. The settings sidebar in a pre-0.2.2 host draws
+ * each nav entry's glyph from a hardcoded if-chain in the host —
  * `dsh-client-ui-settings-general/lib/client.js:244-266`:
  *
  *   function navIcon(id) {
@@ -19,7 +25,9 @@
  *   {navIcon(row.id)}{<span className={navLabel}>{row.label}</span>}
  *
  * A `settings.section` registration can supply `id`, `order`, `label`, `locale`,
- * `children`, `inject` and `store` — but NOT an icon. So our section gets the
+ * `children`, `inject` and `store` — but on these older hosts NOT an icon. The
+ * separate `settings.section.icon` seat is what later hosts added; this marker
+ * is the fallback where that seat does not exist. So our section gets the
  * fallback branch and renders a gear identical to 「通用 / General」, which is
  * exactly the complaint: two entries, one glyph.
  *

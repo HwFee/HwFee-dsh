@@ -23,8 +23,10 @@
  * `+`/`-`/space glyph, and the line text split into `data-cds-tok` spans whose
  * colours come from the theme's `--shiki-token-*` variables. A replacement line
  * (a run of `-` rows immediately followed by a run of `+` rows) is paired row
- * by row, and its differing tokens carry `data-cds-tok-diff="add"|"del"`, so two
- * similar-looking lines show the one token that actually moved.
+ * by row, and each maximal run of adjacent differing tokens is wrapped in one
+ * `data-cds-tok-diff="add"|"del"` element (syntax spans nested inside), so two
+ * similar-looking lines show the one phrase that actually moved as a single
+ * capsule. Unpaired whole lines carry no wrapper: the row wash is the signal.
  *
  * FAILURE AND EDGE STATES. `isError` renders the tool's own error text and no
  * rows; missing metadata falls back to an argument-derived diff (what the host
@@ -614,13 +616,34 @@ export function createDiffView({ React }) {
 
   /** One row: gutter number, glyph, tokenised text. */
   function rowNode(key, row, tokens, mark) {
+    // EMPHASIS IS PER RUN, NOT PER TOKEN. The wash element wraps the maximal
+    // run of adjacent marked tokens, and the syntax spans stay inside it, so
+    // a changed phrase draws one capsule with clean seams instead of a row
+    // of per-token pills. Non-adjacent runs stay separate elements. A whole
+    // unpaired row (mark.all) gets NO wrapper at all: the row's own add/del
+    // wash already says the line changed, and a capsule around every token
+    // would only shred that wash into fragments.
+    const isMarked = function (at) {
+      return mark !== null && mark.all !== true && mark.indexes !== undefined && mark.indexes.has(at)
+    }
     const spans = []
-    for (let at = 0; at < tokens.length; at += 1) {
-      const props = { key: at, 'data-cds-tok': tokens[at].kind }
-      if (mark !== null && (mark.all === true || mark.indexes.has(at))) {
-        props['data-cds-tok-diff'] = row.kind === 'del' ? 'del' : 'add'
+    for (let at = 0; at < tokens.length;) {
+      if (isMarked(at)) {
+        let end = at + 1
+        while (end < tokens.length && isMarked(end)) end += 1
+        const inner = []
+        for (let index = at; index < end; index += 1) {
+          inner.push(h('span', { key: index, 'data-cds-tok': tokens[index].kind }, tokens[index].text))
+        }
+        spans.push(h('span', {
+          key: 'diff' + at,
+          'data-cds-tok-diff': row.kind === 'del' ? 'del' : 'add',
+        }, inner))
+        at = end
+      } else {
+        spans.push(h('span', { key: at, 'data-cds-tok': tokens[at].kind }, tokens[at].text))
+        at += 1
       }
-      spans.push(h('span', props, tokens[at].text))
     }
     return h('div', {
       key,

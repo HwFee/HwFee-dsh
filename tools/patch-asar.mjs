@@ -74,9 +74,10 @@ const block = (...rows) => rows.join('\n')
  *
  * `targets[]` holds a logical archive change. Each target has one or more `variants`, because the
  * web frontend is a hashed Vite bundle: rc.2 shipped `index-CN7NIWNw.js` with `X_`/`gF`, rc.5
- * shipped `index-BXV-oxvX.js` with `Q_`/`xF`. A variant carries the exact path, marker and anchors
- * for one reviewed build. Selection is by exact path plus exact anchor evidence; an unknown build
- * cannot be rewritten by a loose minified-name regex.
+ * shipped `index-BXV-oxvX.js` with `Q_`/`xF`, and 0.2.2-rc.5 shipped `index-Ciz7DZxv.js` with
+ * `Tb`/`tW`. A variant carries the exact path, marker and anchors for one reviewed build.
+ * Selection is by exact path plus exact anchor evidence; an unknown build cannot be rewritten
+ * by a loose minified-name regex.
  * `marker` is a substring that appears only in the patched form, and `markerCount` is how many
  * times it must occur (the row builder has a head and a tail site). Together they are how `status`
  * and the idempotence guard tell patched, unpatched, corrupted and unknown apart without
@@ -97,7 +98,7 @@ export const PATCHES = [
         variants: [
           {
             // The same anchor was verified byte-for-byte against the rc.2 and rc.5 bundles.
-            build: '@deepseek-ai/dsh-tool-fs 0.2.1-rc.2 / 0.2.1-rc.5',
+            build: '@deepseek-ai/dsh-tool-fs 0.2.1-rc.2 / 0.2.1-rc.5 / 0.2.2-rc.5',
             path: 'dsh/node_modules/@deepseek-ai/dsh-tool-fs/lib/index.js',
             marker: 'oldStart: hunk.oldStart',
             markerCount: 1,
@@ -259,6 +260,24 @@ export const PATCHES = [
               },
             ],
           },
+          {
+            // 0.2.2-rc.5 ships the same logic compressed to one line and with
+            // backtick string literals (the rc.2/rc.5 libs were tab-indented).
+            // The anchor below is the exact build text, so an unknown rebuild
+            // still fails loudly instead of matching a loose pattern.
+            build: '@deepseek-ai/dsh-client-ui-tool 0.2.2-rc.5',
+            path: 'dsh/node_modules/@deepseek-ai/dsh-client-ui-tool/lib/client.js',
+            marker: 'const{path,oldText,newText,oldStart,newStart}=hunk;',
+            markerCount: 1,
+            edits: [
+              {
+                id: 'narrow-diffs-min',
+                anchor: 'const{path,oldText,newText}=hunk;if(typeof path!==`string`)return null;if(oldText!==null&&typeof oldText!==`string`)return null;if(typeof newText!==`string`)return null;out.push({path,oldText,newText})',
+                replace:
+                  'const{path,oldText,newText,oldStart,newStart}=hunk;if(typeof path!==`string`)return null;if(oldText!==null&&typeof oldText!==`string`)return null;if(typeof newText!==`string`)return null;if(oldStart!==void 0&&!(Number.isInteger(oldStart)&&oldStart>=0))return null;if(newStart!==void 0&&!(Number.isInteger(newStart)&&newStart>=0))return null;out.push({path,oldText,newText,...(oldStart!==void 0?{oldStart}:{}),...(newStart!==void 0?{newStart}:{})})',
+              },
+            ],
+          },
         ],
       },
     ],
@@ -372,6 +391,36 @@ export const PATCHES = [
                 anchor: 'D.map((O,U)=>d.jsx("div",{className:he(Pn.line,F8[O.kind]),children:O.text},U))',
                 replace:
                   'D.map((O,U)=>d.jsx("div",{className:he(Pn.line,F8[O.kind]),children:O.text,"data-diff-new-start":O.start===void 0?void 0:O.start.newStart,"data-diff-old-start":O.start===void 0?void 0:O.start.oldStart},U))',
+              },
+            ],
+          },
+          {
+            // 0.2.2-rc.5 rebuilt the Vite bundle again: the row builder is
+            // `tW`, the renderer is `rW`, and the JSX factories are `m`/`pe`
+            // over module `sr`. These three anchors are the exact new text.
+            build: '@deepseek-ai/dsh-web-frontend 0.2.2-rc.5 (index-Ciz7DZxv.js)',
+            path: 'dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/assets/index-Ciz7DZxv.js',
+            marker: 'data-diff-new-start',
+            markerCount: 2,
+            edits: [
+              {
+                id: 'tW-carry-start',
+                anchor:
+                  'i.path!==r?t.push({kind:"path",text:i.path}):t.push({kind:"gap",text:"⋯"}),r=i.path;for(const[n,o]of Tb(i).entries()){n>0&&t.push({kind:"gap",text:"⋯"});for(const l of o.lines){const c=l.startsWith("-")?"del":l.startsWith("+")?"add":"context";t.push({kind:c,text:l.slice(1)})}}',
+                replace:
+                  'i.path!==r?t.push({kind:"path",text:i.path}):t.push({kind:"gap",text:"⋯"}),r=i.path;for(const[n,o]of Tb(i).entries()){n>0&&t.push({kind:"gap",text:"⋯"});let g0=!0;for(const l of o.lines){const c=l.startsWith("-")?"del":l.startsWith("+")?"add":"context";const u={kind:c,text:l.slice(1)};if(g0&&i.newStart!==void 0){g0=!1;u.start={newStart:i.newStart+o.newStart-1,oldStart:(i.oldStart===void 0?i.newStart:i.oldStart)+o.oldStart-1}}t.push(u)}}',
+              },
+              {
+                id: 'emit-attr-head-rc522',
+                anchor: 'O.map((D,P)=>m.jsx("div",{className:pe(sr.line,D7[D.kind]),children:D.text},P))',
+                replace:
+                  'O.map((D,P)=>m.jsx("div",{className:pe(sr.line,D7[D.kind]),children:D.text,"data-diff-new-start":D.start===void 0?void 0:D.start.newStart,"data-diff-old-start":D.start===void 0?void 0:D.start.oldStart},P))',
+              },
+              {
+                id: 'emit-attr-tail-rc522',
+                anchor: 'E.map((D,P)=>m.jsx("div",{className:pe(sr.line,D7[D.kind]),children:D.text},P))',
+                replace:
+                  'E.map((D,P)=>m.jsx("div",{className:pe(sr.line,D7[D.kind]),children:D.text,"data-diff-new-start":D.start===void 0?void 0:D.start.newStart,"data-diff-old-start":D.start===void 0?void 0:D.start.oldStart},P))',
               },
             ],
           },

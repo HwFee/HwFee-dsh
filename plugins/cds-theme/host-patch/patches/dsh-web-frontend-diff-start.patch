@@ -5,8 +5,9 @@
 # one attaches them to the DOM. Applied alone it publishes nothing (there are no numbers yet).
 #
 # APPLIES TO: the SHIPPED, MINIFIED Vite bundle inside the Electron asar.
-#   dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/assets/index-CN7NIWNw.js
-#   (@deepseek-ai/dsh-web-frontend 0.2.1-rc.2)
+#   dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/assets/index-CN7NIWNw.js  (0.2.1-rc.2)
+#   dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/assets/index-BXV-oxvX.js  (0.2.1-rc.5)
+#   dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/assets/index-Ciz7DZxv.js  (0.2.2-rc.5)
 # Archive-relative like the other patch; apply from a mirror of the asar root, never at the
 # installation. Use tools/patch-asar.mjs for the real thing.
 #
