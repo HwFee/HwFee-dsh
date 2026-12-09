@@ -740,19 +740,22 @@ function toolRowsRules() {
     // an 18px leading put the code at the same optical inset as the diff
     // and command cards instead of flush against the edges.
     '[data-slot="tool.call.toolview"] [data-read] > [class*="_body_"] {',
-    '  padding: 10px 16px 12px 12px !important;',
+    '  padding: 8px 14px 10px 10px !important;',
     '}',
     '[data-slot="tool.call.toolview"] [data-read] [class*="_line_"] {',
     '  line-height: 18px !important;',
     '}',
     '[data-slot="tool.call.toolview"] [data-read] [class*="_gutter_"] {',
-    '  margin-right: 14px;',
+    '  margin-right: 12px;',
     '  font-size: 11px;',
     '  color: var(--dsw-alias-label-caption);',
     '  font-variant-numeric: tabular-nums;',
     '}',
     '[data-slot="tool.call.toolview"] [data-read] [class*="_expand_"] {',
-    '  padding-left: calc(var(--dsl-read-gutter) + 14px);',
+    '  padding: 4px 0 4px calc(var(--dsl-read-gutter) + 12px);',
+    '  font-size: 11px;',
+    '  line-height: 16px;',
+    '  color: var(--dsw-alias-label-tertiary);',
     '}',
     // The diff body is a GRID whose implicit column sizes to the widest line's
     // max-content, so a long line still stretches the column past the card even
@@ -975,6 +978,10 @@ function toolRowsRules() {
     // paper. 6% is the smallest step that survives both themes against
     // `--dsw-alias-markdown-code-block` (#fcfcfb light / #151515 dark).
     '  background: var(--cds-card-surface) !important;',
+    '}',
+    // Remove outer container double-padding on [data-read] so inner _body_ owns the card inset alone.
+    '[data-conversation-content] [data-slot="tool.call.toolview"] [class*="_bodyWrap"] > [data-read] {',
+    '  padding: 0;',
     '}',
     // THE COPY CONTROL, AS THE REFERENCE ACTUALLY RENDERS IT.
     //

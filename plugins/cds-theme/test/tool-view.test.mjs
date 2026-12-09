@@ -456,23 +456,27 @@ test('the tool-card rules follow the refine switch and are absent when disabled'
 
 test('the native read card gets four-sided breathing room (no owned read view)', function () {
   const refined = buildCssFor(sanitize({}))
+  assert.ok(refined.includes('[data-conversation-content] [data-slot="tool.call.toolview"] [class*="_bodyWrap"] > [data-read]'))
   assert.ok(refined.includes('[data-slot="tool.call.toolview"] [data-read] > [class*="_body_"]'))
-  assert.ok(refined.includes('padding: 10px 16px 12px 12px'), 'the body pads all four sides')
+  assert.ok(refined.includes('padding: 8px 14px 10px 10px !important'), 'the inner body owns balanced padding alone')
   assert.ok(refined.includes('[data-slot="tool.call.toolview"] [data-read] [class*="_line_"]'))
   assert.ok(refined.includes('line-height: 18px'), 'the leading relaxes from 16px to 18px')
   assert.ok(refined.includes('[data-slot="tool.call.toolview"] [data-read] [class*="_gutter_"]'))
   assert.ok(refined.includes('font-variant-numeric: tabular-nums'))
   assert.ok(refined.includes('[data-slot="tool.call.toolview"] [data-read] [class*="_expand_"]'))
-  assert.ok(refined.includes('calc(var(--dsl-read-gutter) + 14px)'))
+  assert.ok(refined.includes('calc(var(--dsl-read-gutter) + 12px)'))
 })
 
-test('the header title never shrinks; the summary yields first', function () {
+test('the header title stays bounded and the summary yields first; body-actions wins cascade', function () {
   const refined = buildCssFor(sanitize({}))
   const titleRule = refined.slice(refined.indexOf('.dct-tool-title {'), refined.indexOf('.dct-tool-summary {'))
-  assert.ok(titleRule.includes('flex: none'), 'the tool name is out of the shrink pool and always shows in full')
-  assert.ok(!titleRule.includes('flex: 0 1 auto'), 'the old shrinkable title must not come back')
+  assert.ok(titleRule.includes('flex: 0 1 auto'), 'long titles without summary shrink cleanly inside the header')
+  assert.ok(titleRule.includes('min-width: 0'))
+  assert.ok(!titleRule.includes('flex: none'), 'flex: none overflows long Bash titles past the header')
   const summaryRule = refined.slice(refined.indexOf('.dct-tool-summary {'), refined.indexOf('.dct-tool-status {'))
   assert.ok(summaryRule.includes('flex: 1 1 0'), 'the summary absorbs the overflow and ellipsises itself')
   assert.ok(summaryRule.includes('min-width: 0'), 'the summary may actually shrink to ellipsise')
   assert.ok(!summaryRule.includes('flex: 0 3 auto'), 'the old proportional shrink must not come back')
+  assert.ok(refined.indexOf('.dct-tool-actions.dct-tool-body-actions {') > refined.indexOf('.dct-tool-actions {'),
+    'body-actions must appear after .dct-tool-actions to win the cascade')
 })

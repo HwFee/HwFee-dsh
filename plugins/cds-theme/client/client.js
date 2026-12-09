@@ -4569,13 +4569,11 @@ window.__ModuleLoader__.load({
       .dct-tool-chevron { transition: none; }
     }
     .dct-tool-title {
-      /* THE TOOL NAME ALWAYS SHOWS IN FULL. flex:none takes the title out of
-         the shrink pool entirely: a long summary (a grep pattern plus its path,
-         a workdir) ellipsises ITSELF instead of squeezing the title down to a
-         single letter. The ellipsis below is only the safety valve for a title
-         longer than the whole row, never the normal path. */
-      flex: none;
-      max-width: 100%;
+      /* THE TOOL NAME ALWAYS SHOWS IN FULL against long summaries, while a very
+         long Bash title without a summary still truncates inside the row instead
+         of overflowing past the trailing status pill. */
+      flex: 0 1 auto;
+      min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -4629,15 +4627,6 @@ window.__ModuleLoader__.load({
       gap: 0;
       margin: 4px 10px 8px 10px;
     }
-    .dct-tool-body-actions {
-      top: 10px;
-      right: 16px;
-    }
-    .dct-tool-body:hover > .dct-tool-body-actions .dct-tool-action,
-    .dct-tool-body:focus-within > .dct-tool-body-actions .dct-tool-action {
-      opacity: 1;
-      pointer-events: auto;
-    }
     .dct-tool-request {
       position: relative;
       box-sizing: border-box;
@@ -4679,6 +4668,15 @@ window.__ModuleLoader__.load({
       align-items: center;
       justify-content: flex-end;
       pointer-events: none;
+    }
+    .dct-tool-actions.dct-tool-body-actions {
+      top: 10px;
+      right: 16px;
+    }
+    .dct-tool-body:hover > .dct-tool-body-actions .dct-tool-action,
+    .dct-tool-body:focus-within > .dct-tool-body-actions .dct-tool-action {
+      opacity: 1;
+      pointer-events: auto;
     }
     .dct-tool-action {
       box-sizing: border-box;
@@ -5598,19 +5596,22 @@ window.__ModuleLoader__.load({
         // an 18px leading put the code at the same optical inset as the diff
         // and command cards instead of flush against the edges.
         '[data-slot="tool.call.toolview"] [data-read] > [class*="_body_"] {',
-        "  padding: 10px 16px 12px 12px !important;",
+        "  padding: 8px 14px 10px 10px !important;",
         "}",
         '[data-slot="tool.call.toolview"] [data-read] [class*="_line_"] {',
         "  line-height: 18px !important;",
         "}",
         '[data-slot="tool.call.toolview"] [data-read] [class*="_gutter_"] {',
-        "  margin-right: 14px;",
+        "  margin-right: 12px;",
         "  font-size: 11px;",
         "  color: var(--dsw-alias-label-caption);",
         "  font-variant-numeric: tabular-nums;",
         "}",
         '[data-slot="tool.call.toolview"] [data-read] [class*="_expand_"] {',
-        "  padding-left: calc(var(--dsl-read-gutter) + 14px);",
+        "  padding: 4px 0 4px calc(var(--dsl-read-gutter) + 12px);",
+        "  font-size: 11px;",
+        "  line-height: 16px;",
+        "  color: var(--dsw-alias-label-tertiary);",
         "}",
         // The diff body is a GRID whose implicit column sizes to the widest line's
         // max-content, so a long line still stretches the column past the card even
@@ -5833,6 +5834,10 @@ window.__ModuleLoader__.load({
         // paper. 6% is the smallest step that survives both themes against
         // `--dsw-alias-markdown-code-block` (#fcfcfb light / #151515 dark).
         "  background: var(--cds-card-surface) !important;",
+        "}",
+        // Remove outer container double-padding on [data-read] so inner _body_ owns the card inset alone.
+        '[data-conversation-content] [data-slot="tool.call.toolview"] [class*="_bodyWrap"] > [data-read] {',
+        "  padding: 0;",
         "}",
         // THE COPY CONTROL, AS THE REFERENCE ACTUALLY RENDERS IT.
         //

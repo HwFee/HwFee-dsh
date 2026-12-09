@@ -82,13 +82,11 @@ export function toolCardRules() {
   .dct-tool-chevron { transition: none; }
 }
 .dct-tool-title {
-  /* THE TOOL NAME ALWAYS SHOWS IN FULL. flex:none takes the title out of
-     the shrink pool entirely: a long summary (a grep pattern plus its path,
-     a workdir) ellipsises ITSELF instead of squeezing the title down to a
-     single letter. The ellipsis below is only the safety valve for a title
-     longer than the whole row, never the normal path. */
-  flex: none;
-  max-width: 100%;
+  /* THE TOOL NAME ALWAYS SHOWS IN FULL against long summaries, while a very
+     long Bash title without a summary still truncates inside the row instead
+     of overflowing past the trailing status pill. */
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -142,15 +140,6 @@ export function toolCardRules() {
   gap: 0;
   margin: 4px 10px 8px 10px;
 }
-.dct-tool-body-actions {
-  top: 10px;
-  right: 16px;
-}
-.dct-tool-body:hover > .dct-tool-body-actions .dct-tool-action,
-.dct-tool-body:focus-within > .dct-tool-body-actions .dct-tool-action {
-  opacity: 1;
-  pointer-events: auto;
-}
 .dct-tool-request {
   position: relative;
   box-sizing: border-box;
@@ -192,6 +181,15 @@ export function toolCardRules() {
   align-items: center;
   justify-content: flex-end;
   pointer-events: none;
+}
+.dct-tool-actions.dct-tool-body-actions {
+  top: 10px;
+  right: 16px;
+}
+.dct-tool-body:hover > .dct-tool-body-actions .dct-tool-action,
+.dct-tool-body:focus-within > .dct-tool-body-actions .dct-tool-action {
+  opacity: 1;
+  pointer-events: auto;
 }
 .dct-tool-action {
   box-sizing: border-box;
