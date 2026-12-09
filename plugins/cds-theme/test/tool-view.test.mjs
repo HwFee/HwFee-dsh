@@ -267,6 +267,90 @@ test('the disclosure chevron is a downward chevron, not an arrow', function () {
     'the old horizontal-bar left arrow must never come back')
 })
 
+test('while running or preparing the spinner replaces the chevron; once settled the chevron returns', function () {
+  const chevrons = function (tree) {
+    return findAll(tree, function (node) {
+      return node.props !== undefined && node.props.className === 'dct-tool-chevron'
+    })
+  }
+  const headLead = function (tree) {
+    return findAll(tree, hasProp(TOOL_HEAD_ATTR))[0].children[0]
+  }
+  const chevronPath = function (tree) {
+    return findAll(tree, function (node) {
+      return node.type === 'path' && node.props !== undefined && node.props.d === 'M4 6l4 4 4-4'
+    }).length
+  }
+
+  const running = render('bash', started('bash', { command: 'sleep 2', description: 'Waiting' }))
+  assert.equal(findAll(running, hasProp('data-cds-tool-spinner')).length, 1)
+  assert.equal(chevrons(running).length, 0, 'a running card must not draw the chevron beside the spinner')
+  assert.equal(chevronPath(running), 0, 'no chevron glyph survives while running')
+  assert.equal(headLead(running).props.className, 'dct-tool-spinner',
+    'the spinner takes the chevron\'s seat as the first header child, not a second icon after it')
+
+  const preparing = render('bash', {
+    phase: 'preparing',
+    callId: 'call-2',
+    name: 'bash',
+    args: {
+      has(key) { return key === 'command' || key === 'description' },
+      complete(key) { return key === 'description' },
+      text(key) { return key === 'command' ? 'echo partial' : key === 'description' ? 'Preparing' : undefined },
+      value(key) { return key === 'description' ? 'Preparing' : undefined },
+    },
+    subCalls: [],
+  })
+  assert.equal(findAll(preparing, hasProp('data-cds-tool-spinner')).length, 1)
+  assert.equal(chevrons(preparing).length, 0, 'a preparing card is still unfinished: spinner, not chevron')
+  assert.equal(headLead(preparing).props.className, 'dct-tool-spinner')
+
+  const done = render('bash', settled('bash', { command: 'echo hi', description: 'Check' }, ['hi']))
+  assert.equal(findAll(done, hasProp('data-cds-tool-spinner')).length, 0)
+  assert.equal(chevrons(done).length, 1, 'a settled card shows the chevron again')
+  assert.equal(headLead(done).props.className, 'dct-tool-chevron')
+
+  const failed = render('bash', settled('bash', { command: 'false', description: 'Check' }, ['boom\n[exit code: 1]']))
+  assert.equal(findAll(failed, hasProp('data-cds-tool-spinner')).length, 0)
+  assert.equal(chevrons(failed).length, 1, 'a failed (settled) card shows the chevron, not the spinner')
+})
+
+test('request labels are uppercase: PATTERN, PATH, INCLUDE, TO, QUERY and URL alike', function () {
+  const refined = buildCssFor(sanitize({}))
+  const fieldRule = refined.slice(
+    refined.indexOf('.dct-field-label {'),
+    refined.indexOf('.dct-field-value {'),
+  )
+  assert.ok(fieldRule.includes('text-transform: uppercase;'), 'field labels render uppercase')
+  assert.ok(!fieldRule.includes('text-transform: lowercase'), 'field labels must not be lowercased')
+  const requestRule = refined.slice(
+    refined.indexOf('.dct-request-label {'),
+    refined.indexOf('.dct-search-request,'),
+  )
+  assert.ok(requestRule.includes('text-transform: uppercase;'), 'request labels render uppercase')
+  assert.ok(!requestRule.includes('text-transform: lowercase'), 'request labels must not be lowercased')
+
+  const labelTexts = function (tree, className) {
+    return findAll(tree, function (node) {
+      return node.props !== undefined && node.props.className === className
+    }).map(flat)
+  }
+  const en = makeT(undefined)
+
+  const grepTree = render('grep', settled('grep', { pattern: 'needle', path: 'src', include: '*.ts' }, ['src/a.ts:2:needle']), { t: en })
+  assert.deepEqual(labelTexts(grepTree, 'dct-request-label'), ['PATTERN'])
+  assert.deepEqual(labelTexts(grepTree, 'dct-field-label'), ['PATH', 'INCLUDE'])
+
+  const messageTree = render('send_message', settled('send_message', { agent: 'reviewer', message: 'hi' }, ['message delivered to agent reviewer']), { t: en })
+  assert.deepEqual(labelTexts(messageTree, 'dct-request-label'), ['TO'])
+
+  const searchTree = render('web_search', settled('web_search', { queries: ['harness release'] }, ['answer text']), { t: en })
+  assert.deepEqual(labelTexts(searchTree, 'dct-request-label'), ['QUERY'])
+
+  const fetchTree = render('web_fetch', settled('web_fetch', { url: 'https://example.com/docs' }, ['fetched body']), { t: en })
+  assert.deepEqual(labelTexts(fetchTree, 'dct-request-label'), ['URL'])
+})
+
 test('grep renders grouped hits with file line numbers and a match count', function () {
   const block = settled('grep', { pattern: 'needle', path: 'src' }, ['src/a.ts:2:needle'], {
     meta: {

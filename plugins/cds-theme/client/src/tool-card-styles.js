@@ -3,8 +3,9 @@
  *
  * VISUAL CONTRACT — three separate pieces, never one host-style box:
  *
- *   1. header row: 24px minimum, flex flow, chevron + in-flow spinner +
- *      summary text + at most one status capsule;
+ *   1. header row: 24px minimum, flex flow, an in-flow spinner in the
+ *      chevron's seat while running (the chevron once settled), summary
+ *      text + at most one status capsule;
  *   2. request card: var(--dsw-radius-lg) radius, 8px/12px padding,
  *      --cds-card-surface background, a .5px solid
  *      var(--dsw-alias-border-l2) border, two hover-revealed corner controls
@@ -325,7 +326,7 @@ export function toolCardRules() {
   font-family: var(--dsw-font-family, sans-serif);
   font-size: 11px;
   line-height: 16px;
-  text-transform: lowercase;
+  text-transform: uppercase;
 }
 .dct-field-value {
   min-width: 0;
@@ -347,6 +348,7 @@ export function toolCardRules() {
   font-family: var(--dsw-font-family, sans-serif);
   font-size: 11px;
   line-height: 16px;
+  text-transform: uppercase;
 }
 .dct-search-request,
 .dct-web-request,

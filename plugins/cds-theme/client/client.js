@@ -4811,7 +4811,7 @@ window.__ModuleLoader__.load({
       font-family: var(--dsw-font-family, sans-serif);
       font-size: 11px;
       line-height: 16px;
-      text-transform: lowercase;
+      text-transform: uppercase;
     }
     .dct-field-value {
       min-width: 0;
@@ -4833,6 +4833,7 @@ window.__ModuleLoader__.load({
       font-family: var(--dsw-font-family, sans-serif);
       font-size: 11px;
       line-height: 16px;
+      text-transform: uppercase;
     }
     .dct-search-request,
     .dct-web-request,
@@ -7163,20 +7164,20 @@ window.__ModuleLoader__.load({
       "tool.inspect": "View in trajectory",
       "tool.grep": "Grep",
       "tool.glob": "Glob",
-      "tool.search.pattern": "pattern",
-      "tool.search.path": "path",
-      "tool.search.include": "include",
+      "tool.search.pattern": "PATTERN",
+      "tool.search.path": "PATH",
+      "tool.search.include": "INCLUDE",
       "tool.search.count": "{count} matches",
       "tool.search.countOne": "{count} match",
       "tool.search.none": "No matches",
       "tool.sendMessage": "Send message",
-      "tool.message.to": "to",
+      "tool.message.to": "TO",
       "tool.message.unknown": "unknown recipient",
       "tool.recipient": "\u2192 {name}",
       "tool.webSearch": "Web search",
       "tool.webFetch": "Web fetch",
-      "tool.web.query": "query",
-      "tool.web.url": "url",
+      "tool.web.query": "QUERY",
+      "tool.web.url": "URL",
       "tool.web.sources": "{count} sources",
       "tool.web.sourcesOne": "{count} source",
       "tool.todo": "Update todos",
@@ -10710,9 +10711,9 @@ window.__ModuleLoader__.load({
               onClick: activate,
               onKeyDown
             },
-            h(
+            running ? h(RunningSpinner, { key: "spinner" }) : h(
               "span",
-              { className: "dct-tool-chevron", "aria-hidden": "true" },
+              { key: "chevron", className: "dct-tool-chevron", "aria-hidden": "true" },
               h("svg", {
                 width: 14,
                 height: 14,
@@ -10722,7 +10723,6 @@ window.__ModuleLoader__.load({
                 strokeWidth: 1
               }, h("path", { d: "M4 6l4 4 4-4", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round" }))
             ),
-            running ? h(RunningSpinner, { key: "spinner" }) : null,
             h("span", { className: "dct-tool-title" }, props.title),
             typeof props.summary === "string" && props.summary !== "" ? h("span", { className: "dct-tool-summary" }, props.summary) : null,
             typeof props.status === "string" && props.status !== "" ? h(StatusPill, { label: props.status, tone: props.statusTone }) : null

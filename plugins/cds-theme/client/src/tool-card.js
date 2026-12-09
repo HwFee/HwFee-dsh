@@ -6,8 +6,9 @@
  * The reference (Claude Code desktop) draws a tool call as three separate
  * pieces, not one boxed panel:
  *
- *   1. a plain header row: chevron, an in-flow running spinner, one summary
- *      sentence, and at most one status capsule;
+ *   1. a plain header row: while running, an in-flow spinner sits in the
+ *      chevron's seat instead of the chevron; once settled the chevron
+ *      returns. Then one summary sentence and at most one status capsule;
  *   2. a small rounded request card holding the command / pattern / envelope;
  *   3. the result as bare text on the conversation canvas — no label, no frame,
  *      no divider.
@@ -21,8 +22,9 @@
  *
  *   div[data-cds-tool-owned][data-tool][data-state][data-expanded]
  *     div[data-cds-tool-head]                 role=button when expandable
- *       span[data-cds-tool-chevron]
- *       span[data-cds-tool-spinner]           only while running/preparing
+ *       span[data-cds-tool-chevron]           only once settled
+ *       span[data-cds-tool-spinner]           only while running/preparing,
+ *                                             in the chevron's seat
  *       span[data-cds-tool-title]
  *       span[data-cds-tool-summary]           optional
  *       span[data-cds-tool-status]            at most one
@@ -177,7 +179,10 @@ export function createToolCard({ React }) {
    *
    * It is a normal flex child of the header — never absolutely positioned —
    * so no negative gutter or transformed containing block can push it outside
-   * the card while the transcript streams.
+   * the card while the transcript streams. While a call is still
+   * running/preparing it occupies the chevron's seat: the disclosure chevron
+   * is not rendered at all until the call settles, instead of the two icons
+   * sitting side by side.
    *
    * @returns {object} the spinner span
    */
@@ -314,16 +319,17 @@ export function createToolCard({ React }) {
       onClick: activate,
       onKeyDown,
     },
-    h('span', { className: 'dct-tool-chevron', 'aria-hidden': 'true' },
-      h('svg', {
-        width: 14,
-        height: 14,
-        viewBox: '0 0 16 16',
-        fill: 'none',
-        xmlns: 'http://www.w3.org/2000/svg',
-        strokeWidth: 1,
-      }, h('path', { d: 'M4 6l4 4 4-4', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' }))),
-    running ? h(RunningSpinner, { key: 'spinner' }) : null,
+    running
+      ? h(RunningSpinner, { key: 'spinner' })
+      : h('span', { key: 'chevron', className: 'dct-tool-chevron', 'aria-hidden': 'true' },
+        h('svg', {
+          width: 14,
+          height: 14,
+          viewBox: '0 0 16 16',
+          fill: 'none',
+          xmlns: 'http://www.w3.org/2000/svg',
+          strokeWidth: 1,
+        }, h('path', { d: 'M4 6l4 4 4-4', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' }))),
     h('span', { className: 'dct-tool-title' }, props.title),
     typeof props.summary === 'string' && props.summary !== ''
       ? h('span', { className: 'dct-tool-summary' }, props.summary)
