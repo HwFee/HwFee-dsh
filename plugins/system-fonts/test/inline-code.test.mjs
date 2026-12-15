@@ -35,6 +35,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const constants = await import('../client/src/constants.js')
 const {
   DEFAULT_STATE, sanitize, clampInlineCodeSize, INLINE_CODE_BASE_PX,
+  HOST_CODE_FONT_BASE_PX,
   CODE_SIZE_VARIABLE, INLINE_CODE_SIZE_ROW_ID,
 } = constants
 
@@ -310,6 +311,7 @@ test('inlineCodeSize is in DEFAULT_STATE, survives sanitize, and clamps', functi
   assert.equal(clampInlineCodeSize(12), 12)
   assert.equal(clampInlineCodeSize('nonsense'), 0)
   assert.equal(INLINE_CODE_BASE_PX, 12, 'an unset row displays the theme\'s own chip rung')
+  assert.equal(HOST_CODE_FONT_BASE_PX, 11, 'the host code-size axis base that the inline rung rides')
 })
 
 test('the row is registered under its id and appears in the emitted row list', function () {
@@ -369,7 +371,7 @@ test('the row is registered under its id and appears in the emitted row list', f
 
 // --------------------------------------------------------- 2. the variable
 
-test('unset writes nothing; 15 writes --dsh-code-font-size: 15px, never the delta', function () {
+test('unset writes nothing; 15 writes --dsh-code-font-size: 14px so the chip renders 15px', function () {
   const bundle = loadClientBundle()
   const ctx = makeCtx({ services: { slots: makeSlots(), locale: makeLocale() }, inject: bundle.api.inject })
   const body = bundle.document.body
@@ -382,12 +384,24 @@ test('unset writes nothing; 15 writes --dsh-code-font-size: 15px, never the delt
     'an unset row leaves the host variable alone')
 
   // The row's commit path, driven through the bundle's own settings store —
-  // the same `setState` the stepper arrows call.
+  // the same `setState` the stepper arrows call. The displayed size is the
+  // rendered inline-code px: cds-theme's rung is `calc(12px + delta)` and the
+  // host delta is `calc(code-size - 11px)`, so 15px rendered writes 14px on the
+  // host axis.
   bundle.api.__internals.setState({ inlineCodeSize: 15 })
-  assert.equal(body.style.getPropertyValue(CODE_SIZE_VARIABLE), '15px',
-    'the host code-size axis carries the user\'s number')
+  assert.equal(body.style.getPropertyValue(CODE_SIZE_VARIABLE), '14px',
+    'the host code-size axis is offset by the 1px base difference')
   assert.equal(body.style.getPropertyPriority(CODE_SIZE_VARIABLE), '',
     'no !important: the host presenter owns this property and must be able to rewrite it')
+  // REGRESSION GUARD: every value the row displays maps to the host axis at
+  // (size - 1)px, so 13 renders 13px (12 + (12 - 11)) and 12 renders the
+  // default 12px (12 + (11 - 11)); writing the raw size made every value 1px
+  // too large and made the step down from 13 to 12 still render 13px.
+  for (const size of [10, 12, 13, 15, 20]) {
+    bundle.api.__internals.setState({ inlineCodeSize: size })
+    assert.equal(body.style.getPropertyValue(CODE_SIZE_VARIABLE), (size - 1) + 'px',
+      `${size}px inline code writes the host axis at ${size - 1}px`)
+  }
 
   // THE DELTA IS THE THEME'S. cds-theme derives it from the size we just wrote,
   // and only the inline-code rung consumes it. Writing it here would move the
@@ -415,7 +429,7 @@ test('a theme snapshot that rewrites the host variable does not undo the setting
   const body = bundle.document.body
   bundle.api.apply(ctx.proxy)
   bundle.api.__internals.setState({ inlineCodeSize: 15 })
-  assert.equal(body.style.getPropertyValue(CODE_SIZE_VARIABLE), '15px')
+  assert.equal(body.style.getPropertyValue(CODE_SIZE_VARIABLE), '14px')
 
   // Simulate the host: it overwrites the variable with its own 代码字号 value.
   body.style.setProperty(CODE_SIZE_VARIABLE, '11px')
@@ -424,7 +438,7 @@ test('a theme snapshot that rewrites the host variable does not undo the setting
     fontSizes: { text: 14, code: 11, terminal: 12 },
     revision: 7,
   })
-  assert.equal(body.style.getPropertyValue(CODE_SIZE_VARIABLE), '15px',
+  assert.equal(body.style.getPropertyValue(CODE_SIZE_VARIABLE), '14px',
     'the stored size is re-asserted after the host rewrote the variable')
   ctx.dispose()
 })

@@ -241,6 +241,7 @@ window.__ModuleLoader__.load({
       return Math.min(20, Math.max(10, n));
     }
     var UI_FONT_BASE_PX = 14;
+    var HOST_CODE_FONT_BASE_PX = 11;
     function clampInlineCodeSize(value) {
       const n = Math.round(Number(value));
       if (!isFinite(n) || n <= 0) return 0;
@@ -1517,8 +1518,10 @@ window.__ModuleLoader__.load({
       if (!body || !body.style || typeof body.style.setProperty !== "function") return false;
       try {
         const size = clampInlineCodeSize(px);
-        if (size > 0) body.style.setProperty(CODE_SIZE_VARIABLE, size + "px");
-        else body.style.removeProperty(CODE_SIZE_VARIABLE);
+        if (size > 0) {
+          const hostSize = size - INLINE_CODE_BASE_PX + HOST_CODE_FONT_BASE_PX;
+          body.style.setProperty(CODE_SIZE_VARIABLE, hostSize + "px");
+        } else body.style.removeProperty(CODE_SIZE_VARIABLE);
         return true;
       } catch (error) {
         return false;

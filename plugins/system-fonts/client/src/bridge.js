@@ -1,6 +1,7 @@
 import {
   FONT_ROLES, UI_FAMILY_VARIABLE, CODE_SIZE_VARIABLE,
   normalizeFontFamily, firstFamily, clampInlineCodeSize,
+  INLINE_CODE_BASE_PX, HOST_CODE_FONT_BASE_PX,
 } from './constants.js'
 
 /**
@@ -31,7 +32,14 @@ export function writeInlineCodeSize(px) {
   if (!body || !body.style || typeof body.style.setProperty !== 'function') return false
   try {
     const size = clampInlineCodeSize(px)
-    if (size > 0) body.style.setProperty(CODE_SIZE_VARIABLE, size + 'px')
+    // The setting is the rendered inline-code px (the theme's 12px rung at the
+    // host's 11px code-size base). The host axis carries the 11px base, so the
+    // written value is one less than the displayed size; writing `size` raw
+    // would render `size + 1` px and make the row lie. 写入时按 1px 偏移换算。
+    if (size > 0) {
+      const hostSize = size - INLINE_CODE_BASE_PX + HOST_CODE_FONT_BASE_PX
+      body.style.setProperty(CODE_SIZE_VARIABLE, hostSize + 'px')
+    }
     else body.style.removeProperty(CODE_SIZE_VARIABLE)
     return true
   } catch (error) {

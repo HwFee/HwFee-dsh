@@ -234,6 +234,17 @@ export function clampUiFontSize(value) {
 export const UI_FONT_BASE_PX = 14
 
 /**
+ * The host theme's base value for `--dsh-code-font-size` (11px).
+ *
+ * The host derives `--dsh-code-font-delta: calc(var(--dsh-code-font-size, 11px) - 11px)`
+ * and cds-theme's inline-code rung is `calc(12px + var(--dsh-code-font-delta))`.
+ * A rendered inline-code size of N px therefore needs
+ * `--dsh-code-font-size: (N - 1)px`; writing N directly renders N + 1 px while
+ * the row claims N px. 宿主代码字号轴基准为 11px，行内档为 12px + delta。
+ */
+export const HOST_CODE_FONT_BASE_PX = 11
+
+/**
  * The INLINE-CODE size is PIXELS with the same 0-means-unset convention as the
  * three host size rows and the UI size row above. 10 is the smallest readable
  * chip; 20 is where an inline chip stops fitting inside a 14–24 px line box
