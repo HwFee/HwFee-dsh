@@ -2,22 +2,18 @@
 
 逐步教程。每一步都写清了「怎么验证这一步成功了」，别只看命令回显。
 
-**本文是发布操作手册**：怎么把仓库里的六个包发到 npm、怎么确认真的发出去了、以及 `dsh-cds-theme` 的字体授权问题怎么处理。仓库构建规则见 [`AGENTS.md`](../AGENTS.md)；市场提交流程见 [`SUBMISSION-FLOW.md`](SUBMISSION-FLOW.md)；条目内容见 [`SUBMISSION.md`](SUBMISSION.md)。
+**本文是发布操作手册**：怎么把仓库里的两个包发到 npm、怎么确认真的发出去了、以及 `dsh-cds-theme` 的字体授权问题怎么处理。仓库构建规则见 [`AGENTS.md`](../AGENTS.md)；市场提交流程见 [`SUBMISSION-FLOW.md`](SUBMISSION-FLOW.md)；条目内容见 [`SUBMISSION.md`](SUBMISSION.md)。**Portfolio Sunset（2026-12-15）后只剩 `dsh-cds-theme` 与 `dsh-system-fonts` 可发布**；其余五个包不再发布，历史记录仅作证据。
 
 ---
 
-## 0. 现状（2026-10-24 实测）
+## 0. 现状（Portfolio Sunset 后）
 
-六个包都已上线。下表是**核对用**的当日快照，不是权威数据；版本以 npm 页面为准，tag 以 Release 页面为准：
+两个包维护中。下表是核对用快照，不是权威数据；版本以 npm 页面为准，tag 以 Release 页面为准：
 
 | 包 | npm `latest` | 发布时间 | Release tag 规则 | 资产名 |
 |---|---|---|---|---|
 | `dsh-cds-theme` | `0.1.8` | 2026-10-24 | `cds-theme-v<version>` | `dsh-cds-theme-<version>.tgz` |
 | `dsh-system-fonts` | `0.1.3` | 2026-10-22 | `system-fonts-v<version>` | `dsh-system-fonts-<version>.tgz` |
-| `@hwfee/dsh-usage-stats` | `0.1.4` | 2026-10-24 | `usage-stats-v<version>` | `hwfee-dsh-usage-stats-<version>.tgz` |
-| `@hwfee/dsh-genui` | `0.1.2` | 2026-10-24 | `genui-v<version>` | `hwfee-dsh-genui-<version>.tgz` |
-| `@hwfee/dsh-git-bash` | `0.1.2` | 2026-10-24 | `git-bash-v<version>` | `hwfee-dsh-git-bash-<version>.tgz` |
-| `@hwfee/dsh-predict` | `0.1.2` | 2026-10-24 | `predict-v<version>` | `hwfee-dsh-predict-<version>.tgz` |
 
 两个必须知道的现状：
 
@@ -29,7 +25,7 @@
 想自己复核，别信这张表，跑一遍：
 
 ```powershell
-foreach ($p in 'dsh-cds-theme','dsh-system-fonts','@hwfee/dsh-usage-stats','@hwfee/dsh-genui','@hwfee/dsh-git-bash','@hwfee/dsh-predict') {
+foreach ($p in 'dsh-cds-theme','dsh-system-fonts') {
   $enc = $p.Replace('/','%2F')
   $r = Invoke-RestMethod "https://registry.npmjs.org/$enc"
   "$p latest=$($r.'dist-tags'.latest)"
@@ -73,10 +69,10 @@ npm error 403 Two-factor authentication or granular access token with bypass 2fa
 
 ### 2.1 产物必须是新的
 
-`npm test` 第一项就是新鲜度检查，产物过期会直接失败。**六个目录都要跑**，改了哪个插件就先跑哪个：
+`npm test` 第一项就是新鲜度检查，产物过期会直接失败。**两个目录都要跑**，改了哪个插件就先跑哪个：
 
 ```powershell
-foreach ($d in 'cds-theme','system-fonts','usage-stats','genui','git-bash','predict') {
+foreach ($d in 'cds-theme','system-fonts') {
   Push-Location "plugins/$d"; npm test; $ok = $LASTEXITCODE -eq 0; Pop-Location
   if (-not $ok) { "FAILED: $d"; break }
 }
@@ -94,16 +90,12 @@ npm pack --dry-run
 |---|---|---|
 | `dsh-cds-theme` | 12 | ~5.2 MB（几乎全是内联字体的 base64，见第 5 节） |
 | `dsh-system-fonts` | 9 | ~134 KB |
-| `@hwfee/dsh-usage-stats` | 11 | ~125 KB |
-| `@hwfee/dsh-genui` | 10 | ~125 KB |
-| `@hwfee/dsh-git-bash` | 11 | ~71 KB |
-| `@hwfee/dsh-predict` | 12 | ~79 KB |
 
 **不该出现的**：`client/src/`、`tools/`、`test/`、`fonts/`。`files` 里写的是 `client/client.js` 而不是 `client`。主题包体积大是因为字体被内联进了 `client.js`，`fonts/` 目录本身不进包。
 
 ### 2.3 registry 指向
 
-六个包的 `package.json` 里都有：
+两个包的 `package.json` 里都有：
 
 ```json
 "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org" }
@@ -113,9 +105,7 @@ npm pack --dry-run
 
 ### 2.4 名字与版本
 
-**不要再假设包名空闲。** 六个名字都已发布，`npm view <name>` 会返回版本号——那是「已被占用」的标志，也就是本仓库自己的包。要发的是新版本号，`npm version patch --no-git-tag-version`，`publish` 不允许覆盖已发布版本。
-
-历史上 `dsh-usage-stats`（无 scope）被别的作者占用，所以本仓库用的是 `@hwfee/dsh-usage-stats`。
+**不要再假设包名空闲。** 两个名字都已发布，`npm view <name>` 会返回版本号——那是「已被占用」的标志，也就是本仓库自己的包。要发的是新版本号，`npm version patch --no-git-tag-version`，`publish` 不允许覆盖已发布版本。
 
 ---
 

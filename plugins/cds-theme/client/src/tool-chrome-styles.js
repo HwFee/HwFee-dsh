@@ -83,7 +83,7 @@ export function toolChromeRules() {
 }
 [data-cds-search-recovery]::after {
   content: attr(data-cds-search-recovery); display: block;
-  font: var(--dsw-font-xxs-11, 11px/16px var(--dsw-font-family));
+  font: var(--dsw-font-xxxs-11, 11px/16px var(--dsw-font-family));
   color: var(--dsw-alias-label-tertiary); white-space: pre-wrap; overflow-wrap: anywhere;
 }
 @media (prefers-reduced-motion: reduce) {

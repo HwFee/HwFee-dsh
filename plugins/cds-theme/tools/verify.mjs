@@ -56,7 +56,7 @@ const A_TIER_KEYS = [
   {
     key: 'buttonSpring',
     order: 36,
-    reachable: 'press movement on this plugin\'s own controls (.dct-swatch / .dct-toggle / .dct-mode-cube)',
+    reachable: 'press movement on this plugin\'s own controls (.dct-swatch / .dct-mode-cube)',
     skipped: 'the host\'s markdown buttons — salted CSS-Modules classes, unreachable by design',
   },
 ]
@@ -108,12 +108,12 @@ import {
 } from '../client/src/thememode.js'
 
 /** The host row this plugin replaces with its own control. */
-const CUBE_HIDER = 'body [data-slot="settings.general.item"] > *:has(button[aria-pressed]:not([role="switch"]))'
+const CUBE_HIDER = 'body [data-slot="settings.general.item"] > [data-slot-item] > *:has(button[aria-pressed]:not([role="switch"]))'
 /**
  * The rule this plugin deliberately does NOT emit. The host's font-size group is
  * not rebuilt, so hiding it would take the user's only font-size control away.
  */
-const FONT_HIDER = 'body [data-slot="settings.general.item"] > *:has(button[aria-controls]:not([aria-haspopup]))'
+const FONT_HIDER = 'body [data-slot="settings.general.item"] > [data-slot-item] > *:has(button[aria-controls]:not([aria-haspopup]))'
 
 const root = join(fileURLToPath(new URL('../', import.meta.url)))
 const line = function (label, value) { console.log('  ' + String(label).padEnd(38) + value) }
@@ -812,11 +812,11 @@ const checks = [
     'font sizing stays in General by the user’s decision'],
   ['the hide rules scope :has() to the row, never the outlet',
     !/\[data-slot="settings\.general\.item"\]:has\(/.test(defaultSheet)
-    && defaultSheet.indexOf('[data-slot="settings.general.item"] > *:has(') >= 0],
+    && defaultSheet.indexOf('[data-slot="settings.general.item"] > [data-slot-item] > *:has(') >= 0],
   ['the hide rules survive refine=false (they are not refinement)',
     buildCssFor(sanitize({ refine: false }), { themeModeAvailable: true }).includes(CUBE_HIDER)],
   ['without the theme service the hide rules disappear',
-    !buildCssFor(sanitize({}), { themeModeAvailable: false }).includes('settings.general.item"] > *:has(')],
+    !buildCssFor(sanitize({}), { themeModeAvailable: false }).includes('settings.general.item"] > [data-slot-item] > *:has(')],
   ['the theme-mode row and the eleven knobs live on the appearance page, only enabled in General',
     // The view-tabs pill (46) and the split composer (47) were removed outright,
     // rows and rules together; Markdown styling stays without its row (45). The

@@ -515,16 +515,6 @@ function uiFontRules() {
   ].join('\n')
 }
 
-function messageRules() {
-  return [
-    '/* ---- message rows -------------------------------------------------- */',
-    // CDS gives a turn breathing room; the host default is tighter.
-    '[data-chat-flow] {',
-    '  --dsh-chat-turn-gap: 28px;',
-    '}',
-  ].join('\n')
-}
-
 /**
  * Tool rows: one inset card, a boxed request, a flowing response.
  *
@@ -709,7 +699,7 @@ function toolRowsRules() {
     // `pre-wrap` above never reaches them and long lines are clipped at the
     // card edge. `[data-code-wrap]` is the host's own wrap state on those
     // blocks; the theme wraps regardless of the stored preference.
-    '[data-code-wrap] [class*="_line_"] {',
+    '[data-code-wrap] [class*="_line"] {',
     '  min-width: 0;',
     '  white-space: pre-wrap !important;',
     '  overflow-wrap: anywhere !important;',
@@ -744,19 +734,19 @@ function toolRowsRules() {
     // the frame. Four-sided padding on the body, a 14px gutter margin and
     // an 18px leading put the code at the same optical inset as the diff
     // and command cards instead of flush against the edges.
-    '[data-slot="tool.call.toolview"] [data-read] > [class*="_body_"] {',
+    '[data-slot="tool.call.toolview"] [data-read] > [class*="_body"] {',
     '  padding: 8px 14px 10px 10px !important;',
     '}',
-    '[data-slot="tool.call.toolview"] [data-read] [class*="_line_"] {',
+    '[data-slot="tool.call.toolview"] [data-read] [class*="_line"] {',
     '  line-height: 18px !important;',
     '}',
-    '[data-slot="tool.call.toolview"] [data-read] [class*="_gutter_"] {',
+    '[data-slot="tool.call.toolview"] [data-read] [class*="_gutter"] {',
     '  margin-right: 12px;',
     '  font-size: 11px;',
     '  color: var(--dsw-alias-label-caption);',
     '  font-variant-numeric: tabular-nums;',
     '}',
-    '[data-slot="tool.call.toolview"] [data-read] [class*="_expand_"] {',
+    '[data-slot="tool.call.toolview"] [data-read] [class*="_expand"] {',
     '  padding: 4px 0 4px calc(var(--dsl-read-gutter) + 12px);',
     '  font-size: 11px;',
     '  line-height: 16px;',
@@ -778,7 +768,7 @@ function toolRowsRules() {
     // The diff body is a GRID whose implicit column sizes to the widest line's
     // max-content, so a long line still stretches the column past the card even
     // when the line itself may wrap. Pin the column to the card width.
-    '[data-slot="tool.call.toolview"] [data-diff] > [class*="_body_"] {',
+    '[data-slot="tool.call.toolview"] [data-diff] > [class*="_body"] {',
     '  grid-template-columns: minmax(0, 1fr);',
     // FULL BLEED. The reference's diff rows run edge to edge inside the card —
     // the tint behind a changed line reaches the frame on both sides — so the
@@ -826,8 +816,8 @@ function toolRowsRules() {
     // renders the path as the first `_line_` of the body; hiding it also keeps
     // it out of the number counter below, which is what a body of code rows
     // expects.
-    '[data-slot="tool.call.toolview"] [data-diff] [class*="_path_"],',
-    '[data-slot="tool.call.toolview"] [data-read] [class*="_path_"] {',
+    '[data-slot="tool.call.toolview"] [data-diff] [class*="_path"],',
+    '[data-slot="tool.call.toolview"] [data-read] [class*="_path"] {',
     '  display: none !important;',
     '}',
     // THE 3px GUTTER BAR IS *NOT* IN THE TRANSCRIPT CARD. The reference's diff
@@ -836,8 +826,8 @@ function toolRowsRules() {
     // a `+`/`-` glyph, no stripe. The host adds
     // `box-shadow: inset 3px 0 0 <state>` to every changed row, which is the
     // red/green rule down the left edge; clearing it is the whole fix.
-    '[data-slot="tool.call.toolview"] [data-diff] [class*="_add_"],',
-    '[data-slot="tool.call.toolview"] [data-diff] [class*="_del_"] {',
+    '[data-slot="tool.call.toolview"] [data-diff] [class*="_add"],',
+    '[data-slot="tool.call.toolview"] [data-diff] [class*="_del"] {',
     '  box-shadow: none !important;',
     '}',
     // THE WASH IS STRONGER THAN THE HOST'S. The reference mixes the line
@@ -846,10 +836,10 @@ function toolRowsRules() {
     // the card, which reads as a hint rather than a block. Re-mix at the
     // reference's ratio from the theme's own state colours, so dark mode
     // follows without a second pair.
-    '[data-slot="tool.call.toolview"] [data-diff] [class*="_add_"] {',
+    '[data-slot="tool.call.toolview"] [data-diff] [class*="_add"] {',
     '  background-color: var(--cds-bg-git-added) !important;',
     '}',
-    '[data-slot="tool.call.toolview"] [data-diff] [class*="_del_"] {',
+    '[data-slot="tool.call.toolview"] [data-diff] [class*="_del"] {',
     '  background-color: var(--cds-bg-git-removed) !important;',
     '}',
     // ---- the line-number gutter ------------------------------------------
@@ -880,7 +870,7 @@ function toolRowsRules() {
     // with only `_expand_`, written as a direct child of the body, so it never
     // matches `_line_` at all. (The block below pins it anyway, so a host that
     // moves the control onto a row cannot hand it a number.)
-    '[data-slot="tool.call.toolview"] [data-diff] [class*="_line_"] {',
+    '[data-slot="tool.call.toolview"] [data-diff] [class*="_line"] {',
     '  position: relative;',
     // 5.5ch = 2ch inset + 3ch digits + half a cell of breathing room before the
     // `+`/`-` glyph; the old 6ch + 22px left a visible canyon between the number
@@ -888,27 +878,27 @@ function toolRowsRules() {
     '  padding-left: calc(5.5ch + 10px) !important;',
     '}',
     // EVERY COMPOUND BELOW CARRIES SPECIFICITY (0,5,0), and their ORDER is what
-    // decides them. That is deliberate: `[class*="_line_"][class*="_add_"]` on
+    // decides them. That is deliberate: `[class*="_line"][class*="_add"]` on
     // its own is (0,4,0) and would LOSE to the code-row selector no matter where
     // it sits. Counting rules therefore spell out the same two `:not()`s.
     //
     // A context row advances BOTH numberings: it exists in the old file and in
     // the new one.
-    '[data-slot="tool.call.toolview"] [data-diff] [class*="_line_"]:not([class*="_path_"]):not([class*="_gap_"]) {',
+    '[data-slot="tool.call.toolview"] [data-diff] [class*="_line"]:not([class*="_path"]):not([class*="_gap"]) {',
     '  counter-increment: cds-diff-line cds-diff-line-old;',
     '}',
     // AN ADDED LINE EXISTS ONLY IN THE NEW FILE: it advances the new counter and
     // must NOT advance the old one.
-    '[data-slot="tool.call.toolview"] [data-diff] [class*="_line_"][class*="_add_"]:not([class*="_path_"]):not([class*="_gap_"]) {',
+    '[data-slot="tool.call.toolview"] [data-diff] [class*="_line"][class*="_add"]:not([class*="_path"]):not([class*="_gap"]) {',
     '  counter-increment: cds-diff-line;',
     '}',
     // A DELETED LINE IS THE MIRROR: it advances the OLD counter and must not
     // advance the new one. Skipping it for `cds-diff-line` is what lets the row
     // after a deletion keep the file's real numbering instead of drifting.
-    '[data-slot="tool.call.toolview"] [data-diff] [class*="_line_"][class*="_del_"]:not([class*="_path_"]):not([class*="_gap_"]) {',
+    '[data-slot="tool.call.toolview"] [data-diff] [class*="_line"][class*="_del"]:not([class*="_path"]):not([class*="_gap"]) {',
     '  counter-increment: cds-diff-line-old;',
     '}',
-    '[data-slot="tool.call.toolview"] [data-diff] [class*="_line_"]:not([class*="_path_"]):not([class*="_gap_"])::after {',
+    '[data-slot="tool.call.toolview"] [data-diff] [class*="_line"]:not([class*="_path"]):not([class*="_gap"])::after {',
     '  content: counter(cds-diff-line);',
     '  position: absolute;',
     '  top: 0;',
@@ -928,13 +918,13 @@ function toolRowsRules() {
     // has no new-file number at all, so printing the new counter would repeat or
     // skip a value. Both counters are seeded from the same pair, so the fallback
     // stays aligned with the rest of the card.
-    '[data-slot="tool.call.toolview"] [data-diff] [class*="_line_"][class*="_del_"]:not([class*="_path_"]):not([class*="_gap_"])::after {',
+    '[data-slot="tool.call.toolview"] [data-diff] [class*="_line"][class*="_del"]:not([class*="_path"]):not([class*="_gap"])::after {',
     '  content: counter(cds-diff-line-old);',
     '}',
-    '[data-slot="tool.call.toolview"] [data-diff] [class*="_line_"][class*="_add_"]:not([class*="_path_"]):not([class*="_gap_"])::after {',
+    '[data-slot="tool.call.toolview"] [data-diff] [class*="_line"][class*="_add"]:not([class*="_path"]):not([class*="_gap"])::after {',
     '  color: var(--dsw-alias-state-success-primary);',
     '}',
-    '[data-slot="tool.call.toolview"] [data-diff] [class*="_line_"][class*="_del_"]:not([class*="_path_"]):not([class*="_gap_"])::after {',
+    '[data-slot="tool.call.toolview"] [data-diff] [class*="_line"][class*="_del"]:not([class*="_path"]):not([class*="_gap"])::after {',
     '  color: var(--dsw-alias-state-error-primary);',
     '}',
     // A SEPARATOR ROW NEVER GETS A NUMBER. It is already excluded from the
@@ -955,9 +945,9 @@ function toolRowsRules() {
     // that is off only while a collapsed card is mid-list. Expanding the card
     // renders the full run and the numbering is exact, and once the host
     // publishes a hunk start the row mode below re-seeds per segment anyway.
-    '[data-slot="tool.call.toolview"] [data-diff] [class*="_line_"][class*="_path_"]::after,',
-    '[data-slot="tool.call.toolview"] [data-diff] [class*="_line_"][class*="_gap_"]::after,',
-    '[data-slot="tool.call.toolview"] [data-diff] [class*="_expand_"]::after {',
+    '[data-slot="tool.call.toolview"] [data-diff] [class*="_line"][class*="_path"]::after,',
+    '[data-slot="tool.call.toolview"] [data-diff] [class*="_line"][class*="_gap"]::after,',
+    '[data-slot="tool.call.toolview"] [data-diff] [class*="_expand"]::after {',
     '  content: none;',
     '}',
     // Every non-input/output body (diff, read, terminal) becomes the same
@@ -2223,10 +2213,10 @@ function buttonSpringRules() {
   const press = 'transform 260ms var(--cds-btn-spring)'
   return [
     '/* ---- button spring: press movement on this plugin\'s own controls ---- */',
-    '.dct-swatch, .dct-toggle, .dct-mode-cube {',
+    '.dct-swatch, .dct-mode-cube {',
     '  transition: ' + press + ', box-shadow 120ms ' + EASING.swift + ', background-color 120ms ' + EASING.swift + ';',
     '}',
-    '.dct-swatch:active, .dct-toggle:active, .dct-mode-cube:active {',
+    '.dct-swatch:active, .dct-mode-cube:active {',
     '  transform: scale(.96);',
     '}',
   ].join('\n')
@@ -2380,6 +2370,13 @@ function stockNeutralCardRules() {
  * this sheet is scoped to a CHILD row, and that pin is worth more than a
  * one-line cosmetic edge case.
  *
+ * [data-slot-item] (0.3.0-rc.2, list item roots): every list-slot winner now
+ * sits inside its own `[data-slot-item]` root under the outlet. The item root is
+ * display:contents and has no box; the ROW is its child. Both levels are named
+ * explicitly here — a plain `outlet > *` would put the hairline on the item
+ * root (zero-height, visible as a doubled hairline) and a `:last-child` on
+ * the outlet would point at an item, not the row.
+ *
  * WHY `:where()`. The guard must not raise the hairline's specificity: at
  * `(0,1,0)` the host's own last-child rule `(0,2,0)` and the clearing rule below
  * still win, exactly as they did before. A plain `:not(…)` guard is `(0,3,0)`
@@ -2389,12 +2386,12 @@ function stockNeutralCardRules() {
 function settingsRules() {
   return [
     '/* ---- settings rows ------------------------------------------------- */',
-    '[data-slot="settings.general.item"] > *:where(:not(:empty):not([data-slot-error])),',
-    '[data-slot="settings.appearance.item"] > *:where(:not(:empty):not([data-slot-error])) {',
+    '[data-slot="settings.general.item"] > [data-slot-item]:not(:empty) > *:where(:not([data-slot-error])),',
+    '[data-slot="settings.appearance.item"] > [data-slot-item]:not(:empty) > *:where(:not([data-slot-error])) {',
     '  border-bottom: 0.5px solid var(--dsw-alias-border-l2);',
     '}',
-    '[data-slot="settings.general.item"] > *:last-child,',
-    '[data-slot="settings.appearance.item"] > *:last-child {',
+    '[data-slot="settings.general.item"] > [data-slot-item]:last-child > *,',
+    '[data-slot="settings.appearance.item"] > [data-slot-item]:last-child > * {',
     '  border-bottom: none;',
     '}',
   ].join('\n')
@@ -2446,7 +2443,7 @@ function themeModeRules(themeModeAvailable) {
   if (!themeModeAvailable) return null
   return [
     '/* ---- host light/dark row: replaced by the 主题模式 row on our page --- */',
-    'body [data-slot="settings.general.item"] > *:has(button[aria-pressed]:not([role="switch"])) {',
+    'body [data-slot="settings.general.item"] > [data-slot-item] > *:has(button[aria-pressed]:not([role="switch"])) {',
     '  display: none !important;',
     '}',
   ].join('\n')
@@ -2885,7 +2882,6 @@ export function buildCss(state, accentGlow, accent, themeModeAvailable, options)
       focusRules(),
       composerRules(),
       codeRules(),
-      messageRules(),
       // Tool call cards: one inset card, the request boxed, the response
       // flowing. Applies to the host's per-tool views and to the generic
       // input/output fallback alike.
@@ -3072,4 +3068,3 @@ export function createStyles({ getState, isThemeModeAvailable }) {
 }
 
 export { RADII }
-

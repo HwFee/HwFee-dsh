@@ -24,15 +24,15 @@
  *
  *   div[data-slot="tool.call.toolview"]
  *   └ div[data-tool="edit"]
- *      └ div._card_1pq26_1[data-diff][data-code-wrap]
- *         ├ div._header_1pq26_10[data-code-block-banner]
- *         └ div._body_17vb8_5                       ← numbered here
- *            ├ div._line_17vb8_13._path_17vb8_29    (hidden)
- *            ├ div._line_17vb8_13._context_17vb8_58
- *            ├ div._line_17vb8_13._del_17vb8_38
- *            ├ div._line_17vb8_13._add_17vb8_48
- *            ├ div._line_17vb8_13._gap_17vb8_34     (`⋯` between hunks)
- *            ├ button._expand_17vb8_66              (`… N more lines`)
+ *      └ div.twcAya_card[data-diff][data-code-wrap]
+ *         ├ div.twcAya_header[data-code-block-banner]
+ *         └ div.VIGPSq_body                       ← numbered here
+ *            ├ div.VIGPSq_line.VIGPSq_path    (hidden)
+ *            ├ div.VIGPSq_line.VIGPSq_context
+ *            ├ div.VIGPSq_line.VIGPSq_del
+ *            ├ div.VIGPSq_line.VIGPSq_add
+ *            ├ div.VIGPSq_line.VIGPSq_gap     (`⋯` between hunks)
+ *            ├ button.VIGPSq_expand              (`… N more lines`)
  *            └ …
  *
  *   node test/diff-numbers.test.mjs
@@ -61,16 +61,16 @@ const SALT = '_17vb8_'
  * a reader can grep the bundle and find them.
  */
 const LOCAL = {
-  card: '_card_1pq26_1',
-  header: '_header_1pq26_10',
-  body: '_body_17vb8_5',
-  line: '_line_17vb8_13',
-  path: '_path_17vb8_29',
-  gap: '_gap_17vb8_34',
-  del: '_del_17vb8_38',
-  add: '_add_17vb8_48',
-  context: '_context_17vb8_58',
-  expand: '_expand_17vb8_66',
+  card: 'twcAya_card',
+  header: 'twcAya_header',
+  body: 'VIGPSq_body',
+  line: 'VIGPSq_line',
+  path: 'VIGPSq_path',
+  gap: 'VIGPSq_gap',
+  del: 'VIGPSq_del',
+  add: 'VIGPSq_add',
+  context: 'VIGPSq_context',
+  expand: 'VIGPSq_expand',
 }
 
 /** Inline-style stand-in: only the three methods this module calls. */
@@ -131,7 +131,7 @@ class FakeElement {
   /**
    * The subset of selector syntax this module uses: `[attr]`, `[attr="v"]`,
    * `[class*="_x"]`, and one class attribute holding several space-separated
-   * names (that is how a compound `[class*="_line_"][class*="_add_"]` is
+   * names (that is how a compound `[class*="_line"][class*="_add"]` is
    * expressed in a real `class` string).
    */
   matches(selector) {
@@ -362,7 +362,7 @@ test('a published start seeds the body and marks every code row', function () {
   const codeRows = ui.body.children.filter(function (child) { return isCodeRow(child) })
   assert.equal(numbered.length, codeRows.length)
   for (const child of ui.body.children) {
-    const separator = child.matches('[class*="_path_"]') || child.matches('[class*="_gap_"]')
+    const separator = child.matches('[class*="_path"]') || child.matches('[class*="_gap"]')
     assert.equal(child.hasAttribute(NUMBERED_ATTR), !separator,
       (separator ? 'a separator row' : 'a code row') + ' must ' + (separator ? 'not ' : '') + 'be numbered')
   }
@@ -615,7 +615,7 @@ test('the diff body resets two independent counters', function () {
   // deletion): a deletion must not advance the new-file numbering, so both sides
   // need their own counter and their own seed.
   const body = parseRules(buildCssFor(sanitize({}))).find(function (rule) {
-    return rule.selector === '[data-slot="tool.call.toolview"] [data-diff] > [class*="_body_"]'
+    return rule.selector === '[data-slot="tool.call.toolview"] [data-diff] > [class*="_body"]'
   })
   assert.ok(body, 'expected the diff body rule')
   assert.match(body.body, /counter-reset:\s*cds-diff-line 0 cds-diff-line-old 0/)
@@ -646,20 +646,20 @@ test('the number gutter targets only code rows', function () {
   for (const rule of numbers) {
     // A separator must never be numbered: the hidden path row and the `⋯` between
     // hunks both live in the same body and both would otherwise consume a line.
-    assert.ok(!/\[class\*="_path_"\]|\[class\*="_gap_"\]/.test(rule.body),
+    assert.ok(!/\[class\*="_path"\]|\[class\*="_gap"\]/.test(rule.body),
       'a numbered rule must not be restated inside the exclusion list: ' + rule.selector)
-    assert.ok(/:not\(\[class\*="_path_"\]\)/.test(rule.selector),
+    assert.ok(/:not\(\[class\*="_path"\]\)/.test(rule.selector),
       'the path row must be excluded from numbering: ' + rule.selector)
-    assert.ok(/:not\(\[class\*="_gap_"\]\)/.test(rule.selector),
+    assert.ok(/:not\(\[class\*="_gap"\]\)/.test(rule.selector),
       'the `⋯` gap row must be excluded from numbering: ' + rule.selector)
-    assert.ok(!rule.selector.includes('_expand_'),
+    assert.ok(!rule.selector.includes('_expand'),
       'the line counter must not reach the expander: ' + rule.selector)
   }
 })
 
 test('the expander row cannot wear a number', function () {
   const rules = parseRules(buildCssFor(sanitize({}))).filter(function (rule) {
-    return rule.selector.indexOf('_expand_') >= 0 && /::after/.test(rule.selector)
+    return rule.selector.indexOf('_expand') >= 0 && /::after/.test(rule.selector)
   })
   assert.equal(rules.length, 1, 'expected exactly one rule pinning the expander')
   assert.match(rules[0].body, /content:\s*none/,
@@ -670,11 +670,11 @@ test('a deleted row falls back to the old counter', function () {
   // `docs/tool-cards-diff.md` §2.4: the unified gutter shows the NEW number, and
   // a deleted row — which has no new line — shows the OLD one.
   const rule = parseRules(buildCssFor(sanitize({}))).find(function (candidate) {
-    return candidate.selector.indexOf('[class*="_del_"]') >= 0
+    return candidate.selector.indexOf('[class*="_del"]') >= 0
       && /content:\s*counter\(cds-diff-line-old\)/.test(candidate.body)
   })
-  assert.ok(rule, 'expected a `_del_` rule printing counter(cds-diff-line-old)')
-  assert.match(rule.selector, /\[class\*="_line_"\]/, 'it must be a row rule, not a bare `_del_`')
+  assert.ok(rule, 'expected a `_del` rule printing counter(cds-diff-line-old)')
+  assert.match(rule.selector, /\[class\*="_line"\]/, 'it must be a row rule, not a bare `_del`')
 })
 
 test('each row kind advances the counters the reference says it should', function () {
@@ -687,37 +687,37 @@ test('each row kind advances the counters the reference says it should', functio
   }
 
   // Context: exists in both files → both counters advance.
-  const context = increment(/\[class\*="_line_"\]/)
+  const context = increment(/\[class\*="_line"\]/)
   assert.ok(context, 'expected a default counter-increment on code rows')
   assert.match(context.body, /counter-increment:\s*cds-diff-line cds-diff-line-old/)
   // …and a SEPARATOR must not advance either counter. Pinning the increment
   // selector as well as the `::after` one is not redundant: the `⋯` row is a
   // real, visible row, and counting it is exactly the silent off-by-one this
   // whole block exists to prevent.
-  assert.ok(/:not\(\[class\*="_path_"\]\)/.test(context.selector),
+  assert.ok(/:not\(\[class\*="_path"\]\)/.test(context.selector),
     'the path row must not advance a counter: ' + context.selector)
-  assert.ok(/:not\(\[class\*="_gap_"\]\)/.test(context.selector),
+  assert.ok(/:not\(\[class\*="_gap"\]\)/.test(context.selector),
     'the `⋯` gap row must not advance a counter: ' + context.selector)
 
   // Addition: only in the new file → the old counter must NOT advance.
-  const added = increment(/\[class\*="_add_"\]/)
+  const added = increment(/\[class\*="_add"\]/)
   assert.ok(added, 'expected an addition override')
   assert.match(added.body, /counter-increment:\s*cds-diff-line;/)
   assert.ok(!/cds-diff-line-old/.test(added.body), 'an added line does not exist in the old file')
   // A compound override must carry the same specificity as the rule it overrides,
   // or it loses by specificity and never applies — a failure mode that looks
   // exactly like "the extra selectors are not needed".
-  assert.ok(/:not\(\[class\*="_path_"\]\)/.test(added.selector),
+  assert.ok(/:not\(\[class\*="_path"\]\)/.test(added.selector),
     'the addition override must match the base rule\'s specificity: ' + added.selector)
 
   // Deletion: only in the old file → the new counter must NOT advance, or every
   // line after the hunk would drift by the number of deleted lines.
-  const deleted = increment(/\[class\*="_del_"\]/)
+  const deleted = increment(/\[class\*="_del"\]/)
   assert.ok(deleted, 'expected a deletion override')
   assert.match(deleted.body, /counter-increment:\s*cds-diff-line-old;/)
   assert.ok(!/cds-diff-line(?!-old)/.test(deleted.body.replace('cds-diff-line-old', '')),
     'a deleted line does not exist in the new file')
-  assert.ok(/:not\(\[class\*="_path_"\]\)/.test(deleted.selector),
+  assert.ok(/:not\(\[class\*="_path"\]\)/.test(deleted.selector),
     'the deletion override must match the base rule\'s specificity: ' + deleted.selector)
 })
 
@@ -733,19 +733,19 @@ test('the numbers are coloured like the reference, and context stays muted', fun
   }
 
   const muted = withColor(function (selector) {
-    return selector.indexOf('_line_') >= 0 && selector.indexOf('::after') >= 0
-      && selector.indexOf('_add_') < 0 && selector.indexOf('_del_') < 0
+    return selector.indexOf('_line') >= 0 && selector.indexOf('::after') >= 0
+      && selector.indexOf('_add') < 0 && selector.indexOf('_del') < 0
   })
   assert.ok(muted, 'expected the base number colour rule')
   assert.match(muted.body, /color:\s*var\(--dsw-alias-label-caption\)/,
     'a context line\'s number is muted')
 
-  const added = withColor(function (selector) { return selector.indexOf('_add_') >= 0 })
+  const added = withColor(function (selector) { return selector.indexOf('_add') >= 0 })
   assert.ok(added, 'expected an addition colour rule')
   assert.match(added.body, /color:\s*var\(--dsw-alias-state-success-primary\)/,
     'an added line\'s number is green')
 
-  const deleted = withColor(function (selector) { return selector.indexOf('_del_') >= 0 })
+  const deleted = withColor(function (selector) { return selector.indexOf('_del') >= 0 })
   assert.ok(deleted, 'expected a deletion colour rule')
   assert.match(deleted.body, /color:\s*var\(--dsw-alias-state-error-primary\)/,
     'a deleted line\'s number is red')
@@ -776,7 +776,7 @@ test('the diff body still hides the in-card path line', function () {
   // the same block: the tool row already names the file.
   const rules = parseRules(buildCssFor(sanitize({})))
   const path = rules.find(function (rule) {
-    return rule.selector.includes('[data-diff] [class*="_path_"]') && /display:\s*none/.test(rule.body)
+    return rule.selector.includes('[data-diff] [class*="_path"]') && /display:\s*none/.test(rule.body)
   })
   assert.ok(path, 'the in-card path line must stay hidden')
 })
@@ -800,7 +800,7 @@ test('the shipped host card shape is recognised and left alone', function () {
 
   // And the stylesheet really does still number those rows sequentially.
   const bodyRule = parseRules(buildCssFor(sanitize({}))).find(function (rule) {
-    return rule.selector === '[data-slot="tool.call.toolview"] [data-diff] > [class*="_body_"]'
+    return rule.selector === '[data-slot="tool.call.toolview"] [data-diff] > [class*="_body"]'
   })
   assert.match(bodyRule.body, /counter-reset:\s*cds-diff-line 0/,
     'the fallback seed is 0, so the first row prints 1')

@@ -260,6 +260,19 @@ function childOfList(node, list) {
 }
 
 /**
+ * The host's list-slot item root (`data-slot-item`, 0.3.0-rc.2) is a
+ * display:contents wrapper with no box: the component's own root is its child.
+ * Return the component root when `entry` is such a wrapper, else `entry`
+ * unchanged (pre-0.3 hosts put the component directly in the outlet).
+ */
+function unwrapItemRoot(entry) {
+  if (entry === null || attr(entry, 'data-slot-item') === null) return entry
+  const kids = childrenOf(entry).filter(function (kid) { return !isOurRow(kid) })
+  if (kids.length !== 1) return entry
+  return kids[0]
+}
+
+/**
  * The host's font settings group inside `list`: the row whose subtree carries
  * the font-size control (expander + `px` unit) or the official family inputs.
  * Collapsed and expanded states both resolve to the same row.
@@ -269,13 +282,13 @@ function findHostFontGroup(list) {
   let hit = null
   eachDescendant(list, (node) => {
     if (hit !== null || !isExpanderButton(node)) return
-    const row = childOfList(node, list)
+    const row = unwrapItemRoot(childOfList(node, list))
     if (row !== null && !isOurRow(row) && subtreeHasPx(row)) hit = row
   })
   if (hit !== null) return hit
   eachDescendant(list, (node) => {
     if (hit !== null || !isFamilyInput(node)) return
-    const row = childOfList(node, list)
+    const row = unwrapItemRoot(childOfList(node, list))
     if (row !== null && !isOurRow(row)) hit = row
   })
   return hit

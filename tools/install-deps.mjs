@@ -17,7 +17,7 @@
  * Usage:
  *   node tools/install-deps.mjs            # every plugin missing deps
  *   node tools/install-deps.mjs --force    # reinstall even when present
- *   node tools/install-deps.mjs --only cds-theme,genui
+ *   node tools/install-deps.mjs --only cds-theme,system-fonts
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'

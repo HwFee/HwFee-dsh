@@ -183,7 +183,6 @@ test('translucent surfaces keep their text legible over the canvas', function ()
   const tokens = buildTokens(sanitize({}))
   const surfaces = [
     '--dsw-specific-bubble',
-    '--dsw-specific-sidebar-nav-item-hover',
     '--dsw-alias-interactive-bg-hover',
     '--dsw-alias-markdown-code-block',
     '--dsw-alias-markdown-inline-code',
@@ -597,7 +596,7 @@ test('no replication switch remains, and every solid one is still in the sheet',
   // refinement). `enabled: false` is the only thing that removes them.
   const solid = [
     ['footnotes', '[data-footnotes]'],
-    ['buttonSpring', '.dct-toggle:active'],
+    ['buttonSpring', '.dct-mode-cube:active'],
     ['statTypography', '[data-composer-stat]'],
   ]
   for (const [name, marker] of solid) {

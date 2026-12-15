@@ -1,5 +1,9 @@
 # 市场提交材料 · Market submission
 
+> **Portfolio Sunset (2026-12-15)**: only `cds-theme` and `system-fonts` remain in the
+> active portfolio. The `usage-stats` / `genui` / `git-bash` / `predict` rows below
+> are historical submission records (their catalog YAML and index entries are removed).
+
 条目放在 `market/catalog/`，每个插件一个 YAML。**完整流程见 [SUBMISSION-FLOW.md](SUBMISSION-FLOW.md)**；这份文件只记录材料内容与当前状态。
 
 目标市场是 [awesome-dsh-plugin/awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)（`dshmarket.com` 与 `awesome-dsh-plugin.com` 的 catalog 数据源）。

@@ -23,7 +23,7 @@ function Say-Result($label, $ok, $detail) {
 
 $profile = '_guard'
 $profileDir = Join-Path $env:USERPROFILE ".dsh\profiles\$profile"
-$pkgName = '@hwfee/dsh-usage-stats'
+$pkgName = 'dsh-system-fonts'
 $installedPatch = Join-Path $profileDir "node_modules\$pkgName\cordis.patch.yml"
 
 function Reset-Profile {
@@ -58,7 +58,7 @@ if (-not $resolvesGood) {
 }
 
 Write-Host "`n=== 破坏：把已安装副本的 name 改成不存在的包 ===" -ForegroundColor Cyan
-$broken = $original -replace [regex]::Escape($pkgName), 'dsh-usage-stats-gone'
+$broken = $original -replace [regex]::Escape($pkgName), 'dsh-system-fonts-gone'
 if ($broken -eq $original) {
   Say-Result 'construct broken form' $false 'pattern not found'
   Reset-Profile
@@ -68,7 +68,7 @@ Set-Content -Path $installedPatch -Value $broken -NoNewline
 Say-Result 'installed patch modified' $true
 
 $badName = ([regex]::Match((Get-Content $installedPatch -Raw), "name:\s*['""]?([^'""\r\n]+)")).Groups[1].Value.Trim()
-Say-Result 'row name is now' ($badName -eq 'dsh-usage-stats-gone') $badName
+Say-Result 'row name is now' ($badName -eq 'dsh-system-fonts-gone') $badName
 
 $resolvesBad = Test-Path (Join-Path $profileDir "node_modules\$badName")
 Say-Result 'broken row does NOT resolve' (-not $resolvesBad) $(if ($resolvesBad) { 'it still resolves — guard would not catch it' } else { 'this is what verify-mount reports as FAIL' })

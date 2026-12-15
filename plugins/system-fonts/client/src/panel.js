@@ -283,6 +283,10 @@ export function createPanel({ React, primitives, settings, catalogue, bridge, lo
   const MenuItemButton = primitives ? primitives.MenuItemButton : null
   const Input = primitives ? primitives.Input : null
   const IconChevron = primitives ? primitives.IconChevronDownOutlineRegular : null
+  // The stepper's up arrow is the same host glyph the official FontSizeRow uses.
+  // Feature-detect it: the inline SVG below remains only as the older-host
+  // fallback, never as a second look-alike when the primitive is present.
+  const IconChevronUp = primitives ? primitives.IconChevronUpOutlineRegular : null
   const IconCheck = primitives ? primitives.IconCheckOutlineRegular : null
   const IconSearch = primitives ? primitives.IconSearchOutlineRegular : null
 
@@ -563,6 +567,8 @@ export function createPanel({ React, primitives, settings, catalogue, bridge, lo
       if (next !== raw) settings.setState({ [slot.key]: next })
     }
     const chevron = function (up) {
+      if (up && IconChevronUp) return React.createElement(IconChevronUp, { size: 9 })
+      if (!up && IconChevron) return React.createElement(IconChevron, { size: 9 })
       return React.createElement('svg', {
         width: 9, height: 9, viewBox: '0 0 16 16', fill: 'none',
         strokeWidth: 1, 'aria-hidden': 'true',

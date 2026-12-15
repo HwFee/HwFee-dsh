@@ -446,7 +446,7 @@ function diffSheets(before, after) {
   }
 }
 
-const CUBE_HIDER = 'body [data-slot="settings.general.item"] > *:has(button[aria-pressed]:not([role="switch"]))'
+const CUBE_HIDER = 'body [data-slot="settings.general.item"] > [data-slot-item] > *:has(button[aria-pressed]:not([role="switch"]))'
 /**
  * The font-size group is deliberately NOT hidden: this plugin rebuilds the
  * light/dark cubes but not font sizing, and hiding a setting with no replacement
@@ -454,7 +454,7 @@ const CUBE_HIDER = 'body [data-slot="settings.general.item"] > *:has(button[aria
  * the tests can assert its ABSENCE explicitly instead of leaving it as an
  * untested omission.
  */
-const FONT_HIDER = 'body [data-slot="settings.general.item"] > *:has(button[aria-controls]:not([aria-haspopup]))'
+const FONT_HIDER = 'body [data-slot="settings.general.item"] > [data-slot-item] > *:has(button[aria-controls]:not([aria-haspopup]))'
 
 function hideSheet() {
   return buildCssFor(sanitize({}), { themeModeAvailable: true })
@@ -484,7 +484,7 @@ test('the hide rule is present by default and targets the row, never the outlet'
     if (!selector.includes(':has(') || !/\bdisplay\s*:\s*none\b/.test(declarations)) continue
     assert.ok(selector.includes('data-slot="settings.general.item"'),
       'a :has() rule must be scoped to the General slot: ' + selector)
-    assert.ok(/> \*:has\(/.test(selector),
+    assert.ok(/> \[data-slot-item\] > \*:has\(/.test(selector),
       'a hide rule must scope :has() to a CHILD row, not the outlet: ' + selector)
     assert.ok(!/\[data-slot="settings\.general\.item"\]:has\(/.test(selector),
       'hiding the outlet would blank the whole page: ' + selector)
@@ -498,7 +498,7 @@ test('without the theme service the hide rule disappears (the host row stays)', 
   assert.deepEqual(diff.added, [], 'nothing is added when the service is missing')
   assert.deepEqual(diff.removed, [CUBE_HIDER], 'exactly the hide rule goes away')
   assert.deepEqual(diff.changed, [], 'and every other rule is byte-identical')
-  assert.ok(!withoutService.includes('data-slot="settings.general.item" > *:has'),
+  assert.ok(!withoutService.includes('data-slot="settings.general.item" > [data-slot-item] > *:has'),
     'no hide rule survives — hiding the host row without a replacement would strand the user')
 })
 
@@ -625,13 +625,16 @@ function generalPage(extraRow) {
     ]),
   ]))
   if (extraRow !== undefined) rows.push(extraRow)
-  outlet.children = rows
+  // 0.3.0-rc.2: a list slot's winner sits inside one [data-slot-item] root per
+  // row (display:contents). Model that root so the selector is exercised on
+  // the shape the host really renders.
+  outlet.children = rows.map(function (row) { return el('div', { 'data-slot-item': '' }, [row]) })
   return link(outlet)
 }
 
 test('the selector matches the host cube row and leaves the font group alone', function () {
   const outlet = generalPage()
-  const rows = outlet.children
+  const rows = outlet.children.map(function (item) { return item.children[0] })
   const hidden = rows.filter(hidesRow)
   assert.deepEqual(hidden, [rows[0]], 'only the host cube row is hidden')
   // The font-size group is the row this plugin deliberately does NOT hide.
@@ -647,7 +650,7 @@ test('the selector matches the host cube row and leaves the font group alone', f
 
 test('the selector matches NEITHER our rows NOR any other General row', function () {
   const outlet = generalPage()
-  const rows = outlet.children
+  const rows = outlet.children.map(function (item) { return item.children[0] })
   // The menu-trigger rows (language / permission / composer-enter) carry
   // `aria-expanded`; a naive `button[aria-expanded]` rule would have hidden
   // them. This rule only ever looks at `aria-pressed`, so they stay.

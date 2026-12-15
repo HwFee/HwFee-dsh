@@ -2,7 +2,7 @@
 
 写给执行安装的 agent，不是写给人的教程。每一步给出**命令**、**通过判据**和**失败时唯一允许的动作**；判据之外的推断一律视为无证据。
 
-范围：本仓库六个可装插件（`cds-theme`、`system-fonts`、`usage-stats`、`genui`、`git-bash`、`predict`）。`context-rail` 需从源码构建，默认不在范围内。
+范围：本仓库两个可装插件（`cds-theme`、`system-fonts`）。其余五个插件已按 Portfolio Sunset 退市（见 [`portfolio-sunset.md`](portfolio-sunset.md)）。
 
 ---
 
@@ -48,7 +48,7 @@ Test-Path "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin
 | 4 | 挂载验证 | `pwsh market/verify-mount.ps1 -Package <包名>` | 末行 `ALL 1 PLUGIN(S) MOUNT CORRECTLY`，其中 `install+` 行显示目标版本 |
 | 5 | 交由人重启 | —— | 见 §5：agent 不刷新页面 |
 
-`-Only` 收窄范围：`pwsh market/install-all.ps1 -Profile desktop -Only cds-theme,usage-stats`。
+`-Only` 收窄范围：`pwsh market/install-all.ps1 -Profile desktop -Only cds-theme,system-fonts`。
 
 **为什么不让 pnpm 解析版本。** `dsh plugin add <包名>` 把 `latest` 交给 pnpm，而 pnpm 会从本地状态给出旧答案：实测同一官方源上 `pnpm view` 报 `0.1.10`，`pnpm add` 装出 `0.1.8`。脚本先用 `npm view` 取版本，再装 `包名@版本`。
 
@@ -57,10 +57,6 @@ Test-Path "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin
 ```powershell
 dsh plugin --profile desktop add dsh-cds-theme@0.1.11 --registry=https://registry.npmjs.org
 dsh plugin --profile desktop add dsh-system-fonts@0.1.3 --registry=https://registry.npmjs.org
-dsh plugin --profile desktop add @hwfee/dsh-usage-stats@0.1.5 --registry=https://registry.npmjs.org
-dsh plugin --profile desktop add @hwfee/dsh-genui@0.1.2 --registry=https://registry.npmjs.org
-dsh plugin --profile desktop add @hwfee/dsh-git-bash@0.1.2 --registry=https://registry.npmjs.org
-dsh plugin --profile desktop add @hwfee/dsh-predict@0.1.2 --registry=https://registry.npmjs.org
 ```
 
 没有 npm 账号时用 Release 资产（资产名去 scope）：`https://github.com/HwFee/HwFee-dsh/releases/download/<plugin>-v<version>/<asset>.tgz`。

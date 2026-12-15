@@ -1524,7 +1524,6 @@ window.__ModuleLoader__.load({
       pair("--dsw-alias-state-warn-label", "#dd8629", "#f7ad31");
       pair("--dsw-alias-state-error-primary", LIGHT_STATE.error, DARK_STATE.error);
       pair("--dsw-alias-state-error-secondary", LIGHT_STATE.errorSecondary, DARK_STATE.errorSecondary);
-      pair("--dsw-alias-state-error-tertiary", LIGHT_STATE.errorSubtle, DARK_STATE.errorSubtle);
       pair("--dsw-alias-state-idle-primary", LIGHT_STATE.idle, DARK_STATE.idle);
       pair("--dsw-alias-code-diff-added", LIGHT_STATE.successSubtle, DARK_STATE.successSubtle);
       pair("--dsw-alias-code-diff-deleted", LIGHT_STATE.errorSubtle, DARK_STATE.errorSubtle);
@@ -1542,7 +1541,6 @@ window.__ModuleLoader__.load({
       pair("--dsw-specific-selector", lightSurf.hover, darkSurf.hover);
       pair("--dsw-specific-tip", lightSurf.hover, darkSurf.nested);
       pair("--dsw-specific-sidebar-fill", lightSurf.sidebar, darkSurf.sidebar);
-      pair("--dsw-specific-sidebar-nav-item-hover", "hsla(0, 0%, 8%, 0.05)", "hsla(0, 0%, 100%, 0.05)");
       pair("--dsw-specific-sidebar-nav-item-active", "hsla(0, 0%, 8%, 0.08)", "hsla(0, 0%, 100%, 0.09)");
       pair("--dsw-specific-sidebar-nav-item-active-accent", lightAccent.subtle, darkAccent.subtle);
       pair("--dsw-specific-bubble", lightSurf.hover, darkSurf.nested);
@@ -4370,7 +4368,7 @@ window.__ModuleLoader__.load({
     }
     [data-cds-search-recovery]::after {
       content: attr(data-cds-search-recovery); display: block;
-      font: var(--dsw-font-xxs-11, 11px/16px var(--dsw-font-family));
+      font: var(--dsw-font-xxxs-11, 11px/16px var(--dsw-font-family));
       color: var(--dsw-alias-label-tertiary); white-space: pre-wrap; overflow-wrap: anywhere;
     }
     @media (prefers-reduced-motion: reduce) {
@@ -5491,15 +5489,6 @@ window.__ModuleLoader__.load({
         "}"
       ].join("\n");
     }
-    function messageRules() {
-      return [
-        "/* ---- message rows -------------------------------------------------- */",
-        // CDS gives a turn breathing room; the host default is tighter.
-        "[data-chat-flow] {",
-        "  --dsh-chat-turn-gap: 28px;",
-        "}"
-      ].join("\n");
-    }
     function toolRowsRules() {
       return [
         "/* ---- tool rows: inset card, boxed request, flowing response --------- */",
@@ -5658,7 +5647,7 @@ window.__ModuleLoader__.load({
         // `pre-wrap` above never reaches them and long lines are clipped at the
         // card edge. `[data-code-wrap]` is the host's own wrap state on those
         // blocks; the theme wraps regardless of the stored preference.
-        '[data-code-wrap] [class*="_line_"] {',
+        '[data-code-wrap] [class*="_line"] {',
         "  min-width: 0;",
         "  white-space: pre-wrap !important;",
         "  overflow-wrap: anywhere !important;",
@@ -5693,19 +5682,19 @@ window.__ModuleLoader__.load({
         // the frame. Four-sided padding on the body, a 14px gutter margin and
         // an 18px leading put the code at the same optical inset as the diff
         // and command cards instead of flush against the edges.
-        '[data-slot="tool.call.toolview"] [data-read] > [class*="_body_"] {',
+        '[data-slot="tool.call.toolview"] [data-read] > [class*="_body"] {',
         "  padding: 8px 14px 10px 10px !important;",
         "}",
-        '[data-slot="tool.call.toolview"] [data-read] [class*="_line_"] {',
+        '[data-slot="tool.call.toolview"] [data-read] [class*="_line"] {',
         "  line-height: 18px !important;",
         "}",
-        '[data-slot="tool.call.toolview"] [data-read] [class*="_gutter_"] {',
+        '[data-slot="tool.call.toolview"] [data-read] [class*="_gutter"] {',
         "  margin-right: 12px;",
         "  font-size: 11px;",
         "  color: var(--dsw-alias-label-caption);",
         "  font-variant-numeric: tabular-nums;",
         "}",
-        '[data-slot="tool.call.toolview"] [data-read] [class*="_expand_"] {',
+        '[data-slot="tool.call.toolview"] [data-read] [class*="_expand"] {',
         "  padding: 4px 0 4px calc(var(--dsl-read-gutter) + 12px);",
         "  font-size: 11px;",
         "  line-height: 16px;",
@@ -5727,7 +5716,7 @@ window.__ModuleLoader__.load({
         // The diff body is a GRID whose implicit column sizes to the widest line's
         // max-content, so a long line still stretches the column past the card even
         // when the line itself may wrap. Pin the column to the card width.
-        '[data-slot="tool.call.toolview"] [data-diff] > [class*="_body_"] {',
+        '[data-slot="tool.call.toolview"] [data-diff] > [class*="_body"] {',
         "  grid-template-columns: minmax(0, 1fr);",
         // FULL BLEED. The reference's diff rows run edge to edge inside the card —
         // the tint behind a changed line reaches the frame on both sides — so the
@@ -5775,8 +5764,8 @@ window.__ModuleLoader__.load({
         // renders the path as the first `_line_` of the body; hiding it also keeps
         // it out of the number counter below, which is what a body of code rows
         // expects.
-        '[data-slot="tool.call.toolview"] [data-diff] [class*="_path_"],',
-        '[data-slot="tool.call.toolview"] [data-read] [class*="_path_"] {',
+        '[data-slot="tool.call.toolview"] [data-diff] [class*="_path"],',
+        '[data-slot="tool.call.toolview"] [data-read] [class*="_path"] {',
         "  display: none !important;",
         "}",
         // THE 3px GUTTER BAR IS *NOT* IN THE TRANSCRIPT CARD. The reference's diff
@@ -5785,8 +5774,8 @@ window.__ModuleLoader__.load({
         // a `+`/`-` glyph, no stripe. The host adds
         // `box-shadow: inset 3px 0 0 <state>` to every changed row, which is the
         // red/green rule down the left edge; clearing it is the whole fix.
-        '[data-slot="tool.call.toolview"] [data-diff] [class*="_add_"],',
-        '[data-slot="tool.call.toolview"] [data-diff] [class*="_del_"] {',
+        '[data-slot="tool.call.toolview"] [data-diff] [class*="_add"],',
+        '[data-slot="tool.call.toolview"] [data-diff] [class*="_del"] {',
         "  box-shadow: none !important;",
         "}",
         // THE WASH IS STRONGER THAN THE HOST'S. The reference mixes the line
@@ -5795,10 +5784,10 @@ window.__ModuleLoader__.load({
         // the card, which reads as a hint rather than a block. Re-mix at the
         // reference's ratio from the theme's own state colours, so dark mode
         // follows without a second pair.
-        '[data-slot="tool.call.toolview"] [data-diff] [class*="_add_"] {',
+        '[data-slot="tool.call.toolview"] [data-diff] [class*="_add"] {',
         "  background-color: var(--cds-bg-git-added) !important;",
         "}",
-        '[data-slot="tool.call.toolview"] [data-diff] [class*="_del_"] {',
+        '[data-slot="tool.call.toolview"] [data-diff] [class*="_del"] {',
         "  background-color: var(--cds-bg-git-removed) !important;",
         "}",
         // ---- the line-number gutter ------------------------------------------
@@ -5829,7 +5818,7 @@ window.__ModuleLoader__.load({
         // with only `_expand_`, written as a direct child of the body, so it never
         // matches `_line_` at all. (The block below pins it anyway, so a host that
         // moves the control onto a row cannot hand it a number.)
-        '[data-slot="tool.call.toolview"] [data-diff] [class*="_line_"] {',
+        '[data-slot="tool.call.toolview"] [data-diff] [class*="_line"] {',
         "  position: relative;",
         // 5.5ch = 2ch inset + 3ch digits + half a cell of breathing room before the
         // `+`/`-` glyph; the old 6ch + 22px left a visible canyon between the number
@@ -5837,27 +5826,27 @@ window.__ModuleLoader__.load({
         "  padding-left: calc(5.5ch + 10px) !important;",
         "}",
         // EVERY COMPOUND BELOW CARRIES SPECIFICITY (0,5,0), and their ORDER is what
-        // decides them. That is deliberate: `[class*="_line_"][class*="_add_"]` on
+        // decides them. That is deliberate: `[class*="_line"][class*="_add"]` on
         // its own is (0,4,0) and would LOSE to the code-row selector no matter where
         // it sits. Counting rules therefore spell out the same two `:not()`s.
         //
         // A context row advances BOTH numberings: it exists in the old file and in
         // the new one.
-        '[data-slot="tool.call.toolview"] [data-diff] [class*="_line_"]:not([class*="_path_"]):not([class*="_gap_"]) {',
+        '[data-slot="tool.call.toolview"] [data-diff] [class*="_line"]:not([class*="_path"]):not([class*="_gap"]) {',
         "  counter-increment: cds-diff-line cds-diff-line-old;",
         "}",
         // AN ADDED LINE EXISTS ONLY IN THE NEW FILE: it advances the new counter and
         // must NOT advance the old one.
-        '[data-slot="tool.call.toolview"] [data-diff] [class*="_line_"][class*="_add_"]:not([class*="_path_"]):not([class*="_gap_"]) {',
+        '[data-slot="tool.call.toolview"] [data-diff] [class*="_line"][class*="_add"]:not([class*="_path"]):not([class*="_gap"]) {',
         "  counter-increment: cds-diff-line;",
         "}",
         // A DELETED LINE IS THE MIRROR: it advances the OLD counter and must not
         // advance the new one. Skipping it for `cds-diff-line` is what lets the row
         // after a deletion keep the file's real numbering instead of drifting.
-        '[data-slot="tool.call.toolview"] [data-diff] [class*="_line_"][class*="_del_"]:not([class*="_path_"]):not([class*="_gap_"]) {',
+        '[data-slot="tool.call.toolview"] [data-diff] [class*="_line"][class*="_del"]:not([class*="_path"]):not([class*="_gap"]) {',
         "  counter-increment: cds-diff-line-old;",
         "}",
-        '[data-slot="tool.call.toolview"] [data-diff] [class*="_line_"]:not([class*="_path_"]):not([class*="_gap_"])::after {',
+        '[data-slot="tool.call.toolview"] [data-diff] [class*="_line"]:not([class*="_path"]):not([class*="_gap"])::after {',
         "  content: counter(cds-diff-line);",
         "  position: absolute;",
         "  top: 0;",
@@ -5877,13 +5866,13 @@ window.__ModuleLoader__.load({
         // has no new-file number at all, so printing the new counter would repeat or
         // skip a value. Both counters are seeded from the same pair, so the fallback
         // stays aligned with the rest of the card.
-        '[data-slot="tool.call.toolview"] [data-diff] [class*="_line_"][class*="_del_"]:not([class*="_path_"]):not([class*="_gap_"])::after {',
+        '[data-slot="tool.call.toolview"] [data-diff] [class*="_line"][class*="_del"]:not([class*="_path"]):not([class*="_gap"])::after {',
         "  content: counter(cds-diff-line-old);",
         "}",
-        '[data-slot="tool.call.toolview"] [data-diff] [class*="_line_"][class*="_add_"]:not([class*="_path_"]):not([class*="_gap_"])::after {',
+        '[data-slot="tool.call.toolview"] [data-diff] [class*="_line"][class*="_add"]:not([class*="_path"]):not([class*="_gap"])::after {',
         "  color: var(--dsw-alias-state-success-primary);",
         "}",
-        '[data-slot="tool.call.toolview"] [data-diff] [class*="_line_"][class*="_del_"]:not([class*="_path_"]):not([class*="_gap_"])::after {',
+        '[data-slot="tool.call.toolview"] [data-diff] [class*="_line"][class*="_del"]:not([class*="_path"]):not([class*="_gap"])::after {',
         "  color: var(--dsw-alias-state-error-primary);",
         "}",
         // A SEPARATOR ROW NEVER GETS A NUMBER. It is already excluded from the
@@ -5904,9 +5893,9 @@ window.__ModuleLoader__.load({
         // that is off only while a collapsed card is mid-list. Expanding the card
         // renders the full run and the numbering is exact, and once the host
         // publishes a hunk start the row mode below re-seeds per segment anyway.
-        '[data-slot="tool.call.toolview"] [data-diff] [class*="_line_"][class*="_path_"]::after,',
-        '[data-slot="tool.call.toolview"] [data-diff] [class*="_line_"][class*="_gap_"]::after,',
-        '[data-slot="tool.call.toolview"] [data-diff] [class*="_expand_"]::after {',
+        '[data-slot="tool.call.toolview"] [data-diff] [class*="_line"][class*="_path"]::after,',
+        '[data-slot="tool.call.toolview"] [data-diff] [class*="_line"][class*="_gap"]::after,',
+        '[data-slot="tool.call.toolview"] [data-diff] [class*="_expand"]::after {',
         "  content: none;",
         "}",
         // Every non-input/output body (diff, read, terminal) becomes the same
@@ -6835,10 +6824,10 @@ window.__ModuleLoader__.load({
       const press = "transform 260ms var(--cds-btn-spring)";
       return [
         "/* ---- button spring: press movement on this plugin's own controls ---- */",
-        ".dct-swatch, .dct-toggle, .dct-mode-cube {",
+        ".dct-swatch, .dct-mode-cube {",
         "  transition: " + press + ", box-shadow 120ms " + EASING.swift + ", background-color 120ms " + EASING.swift + ";",
         "}",
-        ".dct-swatch:active, .dct-toggle:active, .dct-mode-cube:active {",
+        ".dct-swatch:active, .dct-mode-cube:active {",
         "  transform: scale(.96);",
         "}"
       ].join("\n");
@@ -6911,12 +6900,12 @@ window.__ModuleLoader__.load({
     function settingsRules() {
       return [
         "/* ---- settings rows ------------------------------------------------- */",
-        '[data-slot="settings.general.item"] > *:where(:not(:empty):not([data-slot-error])),',
-        '[data-slot="settings.appearance.item"] > *:where(:not(:empty):not([data-slot-error])) {',
+        '[data-slot="settings.general.item"] > [data-slot-item]:not(:empty) > *:where(:not([data-slot-error])),',
+        '[data-slot="settings.appearance.item"] > [data-slot-item]:not(:empty) > *:where(:not([data-slot-error])) {',
         "  border-bottom: 0.5px solid var(--dsw-alias-border-l2);",
         "}",
-        '[data-slot="settings.general.item"] > *:last-child,',
-        '[data-slot="settings.appearance.item"] > *:last-child {',
+        '[data-slot="settings.general.item"] > [data-slot-item]:last-child > *,',
+        '[data-slot="settings.appearance.item"] > [data-slot-item]:last-child > * {',
         "  border-bottom: none;",
         "}"
       ].join("\n");
@@ -6925,7 +6914,7 @@ window.__ModuleLoader__.load({
       if (!themeModeAvailable) return null;
       return [
         "/* ---- host light/dark row: replaced by the \u4E3B\u9898\u6A21\u5F0F row on our page --- */",
-        'body [data-slot="settings.general.item"] > *:has(button[aria-pressed]:not([role="switch"])) {',
+        'body [data-slot="settings.general.item"] > [data-slot-item] > *:has(button[aria-pressed]:not([role="switch"])) {',
         "  display: none !important;",
         "}"
       ].join("\n");
@@ -7107,7 +7096,6 @@ window.__ModuleLoader__.load({
           focusRules(),
           composerRules(),
           codeRules(),
-          messageRules(),
           // Tool call cards: one inset card, the request boxed, the response
           // flowing. Applies to the host's per-tool views and to the generic
           // input/output fallback alike.
@@ -7534,22 +7522,6 @@ window.__ModuleLoader__.load({
       "  background: var(--dsw-alias-state-business-primary); box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }",
       ".dct-slider-value { flex: none; min-width: 52px; text-align: right; color: var(--dsw-alias-label-secondary);",
       "  font-size: 12px; font-variant-numeric: tabular-nums; }",
-      // Toggle: geometry and colour copied from the host's own `Switch`
-      // (`_switch_1ik0f_5`: 36×20, 999px, 2px inset, thumb translate 16px, on-state
-      // `--dsw-alias-brand-primary`). An earlier version was 40×22 with an 18px
-      // travel and the interactive accent, so it sat a size larger AND a shade
-      // brighter than the shipped switch two rows above it in the same list.
-      ".dct-toggle { position: relative; flex: none; width: 36px; height: 20px; padding: 2px;",
-      "  box-sizing: border-box; cursor: pointer;",
-      "  border: none; border-radius: 999px; background: var(--dsw-alias-border-l3);",
-      "  transition: background-color .12s cubic-bezier(.16, 1, .3, 1); }",
-      '.dct-toggle[aria-checked="true"] { background: var(--dsw-alias-brand-primary); }',
-      ".dct-toggle:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);",
-      "  outline-offset: 2px; }",
-      ".dct-toggle-thumb { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;",
-      "  background: #ffffff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .16), 0 1px 2px rgba(0, 0, 0, .2);",
-      "  transition: transform .12s cubic-bezier(.16, 1, .3, 1); }",
-      '.dct-toggle[aria-checked="true"] .dct-toggle-thumb { transform: translateX(16px); }',
       // Theme-mode cubes: the host's own three-cube row, re-expressed with CDS
       // geometry. The host's cube is `.5px` border + `--dsw-radius-xl` + 2px ground;
       // here the cubes are shorter and wider so three fit beside a 160px slider
@@ -7673,6 +7645,7 @@ window.__ModuleLoader__.load({
       const IconSun = primitives2 ? primitives2.IconLightOutlineMedium : null;
       const IconMoon = primitives2 ? primitives2.IconDarkOutlineMedium : null;
       const IconSystem = primitives2 ? primitives2.IconFollowsystemOutlineMedium : null;
+      const Switch = primitives2 && typeof primitives2.Switch === "function" ? primitives2.Switch : null;
       const mode = themeMode2 === void 0 || themeMode2 === null ? {
         available: function() {
           return false;
@@ -7883,6 +7856,9 @@ window.__ModuleLoader__.load({
         const t = makeT(props.t);
         const state = useStoreValue(settings2, settings2.getState);
         const on = state[slot.key] !== false;
+        const set = function(next) {
+          settings2.setState({ [slot.key]: next });
+        };
         return React2.createElement(
           "div",
           { className: "dct-row" },
@@ -7895,16 +7871,19 @@ window.__ModuleLoader__.load({
           React2.createElement(
             "div",
             { className: "dct-control" },
-            React2.createElement("button", {
+            Switch !== null ? React2.createElement(Switch, {
+              checked: on,
+              onChange: set,
+              label: t(slot.titleKey)
+            }) : React2.createElement("button", {
               type: "button",
-              className: "dct-toggle",
               role: "switch",
               "aria-checked": on,
               "aria-label": t(slot.titleKey),
               onClick: function() {
-                settings2.setState({ [slot.key]: !on });
+                set(!on);
               }
-            }, React2.createElement("span", { className: "dct-toggle-thumb" }))
+            })
           )
         );
       }
@@ -9242,16 +9221,16 @@ window.__ModuleLoader__.load({
       const value = el.getAttribute("class");
       if (typeof value !== "string") return false;
       return value.split(/\s+/).some(function(name2) {
-        return name2.indexOf(local) >= 0;
+        return name2 === local || name2.endsWith("_" + local) || name2.includes("_" + local + "_");
       });
     }
     function isCodeRow(el) {
-      if (!hasLocalClass(el, "_line_")) return false;
-      if (hasLocalClass(el, "_path_") || hasLocalClass(el, "_gap_")) return false;
+      if (!hasLocalClass(el, "line")) return false;
+      if (hasLocalClass(el, "path") || hasLocalClass(el, "gap")) return false;
       return true;
     }
     function isSeparatorRow(el) {
-      return hasLocalClass(el, "_path_") || hasLocalClass(el, "_gap_");
+      return hasLocalClass(el, "path") || hasLocalClass(el, "gap");
     }
     function insideToolView(card) {
       if (!card) return false;
@@ -9266,10 +9245,10 @@ window.__ModuleLoader__.load({
     function bodyOf(card) {
       const children = card && card.children ? card.children : [];
       for (let i = 0; i < children.length; i += 1) {
-        if (hasLocalClass(children[i], "_body_")) return children[i];
+        if (hasLocalClass(children[i], "body")) return children[i];
       }
       if (card && typeof card.querySelector === "function") {
-        const nested = card.querySelector('[class*="_body_"]');
+        const nested = card.querySelector('[class*="_body"]');
         if (nested && nested !== card) return nested;
       }
       return null;
@@ -9490,46 +9469,6 @@ window.__ModuleLoader__.load({
         sweep,
         get started() {
           return started;
-        }
-      };
-    }
-
-    // client/src/varianthooks.js
-    function installVariantHooks(doc) {
-      const STAMPED = ["data-read", "data-diff"];
-      const variantOf = (card) => {
-        const row = card.closest("[data-tool][data-variant]");
-        return row === null ? "" : row.getAttribute("data-variant") ?? "";
-      };
-      const apply2 = (card) => {
-        const variant = variantOf(card);
-        const want = variant === "read" ? "data-read" : variant === "edit" || variant === "write" ? "data-diff" : "";
-        for (const name2 of STAMPED) {
-          if (name2 === want) {
-            if (!card.hasAttribute(name2)) card.setAttribute(name2, "");
-          } else if (card.hasAttribute(name2)) {
-            card.removeAttribute(name2);
-          }
-        }
-      };
-      const sweep = (root) => {
-        for (const card of root.querySelectorAll("[data-code-wrap]")) apply2(card);
-      };
-      sweep(doc);
-      const observer = new MutationObserver((records) => {
-        for (const record of records) {
-          for (const node of record.addedNodes) {
-            if (node.nodeType !== 1) continue;
-            if (node.matches?.("[data-code-wrap]")) apply2(node);
-            sweep(node);
-          }
-        }
-      });
-      observer.observe(doc.body, { childList: true, subtree: true });
-      return () => {
-        observer.disconnect();
-        for (const card of doc.querySelectorAll("[data-code-wrap]")) {
-          for (const name2 of STAMPED) card.removeAttribute(name2);
         }
       };
     }
@@ -12046,29 +11985,6 @@ window.__ModuleLoader__.load({
             marker.stop();
           };
         }, "dsh-cds-theme: markdown body mark");
-        ctx.effect(function() {
-          if (typeof document === "undefined") return function() {
-          };
-          let dispose = null;
-          const sync = function() {
-            const state = settings2.getState();
-            const wanted = state.enabled !== false && state.refine !== false;
-            if (wanted && dispose === null) dispose = installVariantHooks(document);
-            else if (!wanted && dispose !== null) {
-              dispose();
-              dispose = null;
-            }
-          };
-          sync();
-          const unsubscribe = settings2.subscribe(sync);
-          return function() {
-            unsubscribe();
-            if (dispose !== null) {
-              dispose();
-              dispose = null;
-            }
-          };
-        }, "dsh-cds-theme: payload card variant hooks");
         ctx.effect(function() {
           if (typeof document === "undefined") return function() {
           };

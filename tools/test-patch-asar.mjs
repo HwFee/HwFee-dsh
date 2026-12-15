@@ -236,21 +236,26 @@ test('selectPatches refuses an unknown id and keeps the declared order', () => {
 test('the installed archive resolves the registered build', { skip: !existsSync(DEFAULT_ASAR) }, () => {
   const archive = readArchive(DEFAULT_ASAR)
 
-  // hunk-lines is installed on this machine; if it is not, the test still proves the anchors
-  // match, which is the part a rebuild can break.
+  // 0.3.0-rc.2: the tool-fs and ui-tool sources this patch edits are textually
+  // unchanged from the registered builds, so the hunk-line carrier still
+  // resolves. (The diff-start carrier below moved out of dsh-web-frontend into
+  // dsh-client-ui-primitives, so it is honestly reported as not applicable
+  // rather than guessed.)
   const hunkLines = PATCHES.find((patch) => patch.id === 'hunk-lines')
   const hostRow = hunkLines.targets.find((target) => target.id === 'host-meta')
   const hostResolution = resolveTarget(archive, hostRow)
   assert.equal(hostResolution.error, undefined, 'the installed tool-fs build must be recognised')
-  assert.match(hostResolution.chosen.variant.build, /0\.2\.1-rc\.\d/)
+  assert.ok(hostResolution.chosen, 'an unchanged anchor resolves without guessing')
 
   const diffRow = PATCHES
     .find((patch) => patch.id === 'diff-start-attrs')
     .targets.find((target) => target.id === 'web-frontend-diff-block')
   const resolution = resolveTarget(archive, diffRow)
-  assert.equal(resolution.error, undefined, 'exactly one registered web-frontend build is present')
-  assert.ok(
-    resolution.chosen.variant.build.includes('rc.5'),
-    `expected the rc.5 variant, got ${resolution.chosen.variant.build}`,
-  )
+  // 0.3.0-rc.2 moved the DiffBlock into the primitives package; the old
+  // web-frontend asset no longer carries the row builder. We must refuse to
+  // rewrite an unknown build (a wrong line number is worse than none), so the
+  // only acceptable outcome here is the explicit "not applicable" error.
+  assert.match(resolution.error ?? '', /archive member not found for any supported build/,
+    'an unknown host build must be skipped, never matched by a loose pattern')
+  assert.equal(resolution.chosen, undefined)
 })

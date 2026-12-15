@@ -412,11 +412,6 @@ export function buildTokens(state) {
   pair('--dsw-alias-state-warn-label', '#dd8629', '#f7ad31')
   pair('--dsw-alias-state-error-primary', LIGHT_STATE.error, DARK_STATE.error)
   pair('--dsw-alias-state-error-secondary', LIGHT_STATE.errorSecondary, DARK_STATE.errorSecondary)
-  // The host defines an error TERTIARY too (`var(--dsw-static-red-100/900)` in
-  // its own sheet); success and warn already had one here, error was the odd
-  // one out — without it, an error badge's tint stayed DSH red while every
-  // other error surface followed CDS.
-  pair('--dsw-alias-state-error-tertiary', LIGHT_STATE.errorSubtle, DARK_STATE.errorSubtle)
   pair('--dsw-alias-state-idle-primary', LIGHT_STATE.idle, DARK_STATE.idle)
 
   // ---------------------------------------------------------- code diff
@@ -441,7 +436,6 @@ export function buildTokens(state) {
   pair('--dsw-specific-tip', lightSurf.hover, darkSurf.nested)
 
   pair('--dsw-specific-sidebar-fill', lightSurf.sidebar, darkSurf.sidebar)
-  pair('--dsw-specific-sidebar-nav-item-hover', 'hsla(0, 0%, 8%, 0.05)', 'hsla(0, 0%, 100%, 0.05)')
   pair('--dsw-specific-sidebar-nav-item-active', 'hsla(0, 0%, 8%, 0.08)', 'hsla(0, 0%, 100%, 0.09)')
   pair('--dsw-specific-sidebar-nav-item-active-accent', lightAccent.subtle, darkAccent.subtle)
 

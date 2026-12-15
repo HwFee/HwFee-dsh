@@ -171,12 +171,21 @@ export function resolveStart(el) {
   }
 }
 
-/** The salted-class-tolerant test the stylesheet also uses: `_body_`, `_line_`… */
+/**
+ * The salted-class-tolerant test the stylesheet also uses.
+ *
+ * The host's CSS-module naming changed in 0.3.0-rc.2: old classes read
+ * `_line_<hash>_<n>`, new ones `<hash>_line`. Both spellings share the local
+ * name after the underscore, so match the local name at a class-token
+ * boundary rather than a substring with underscores on both sides.
+ */
 function hasLocalClass(el, local) {
   if (!el || typeof el.getAttribute !== 'function') return false
   const value = el.getAttribute('class')
   if (typeof value !== 'string') return false
-  return value.split(/\s+/).some(function (name) { return name.indexOf(local) >= 0 })
+  return value.split(/\s+/).some(function (name) {
+    return name === local || name.endsWith('_' + local) || name.includes('_' + local + '_')
+  })
 }
 
 /**
@@ -186,14 +195,14 @@ function hasLocalClass(el, local) {
  * `_expand_`. Numbering a separator would shift every row after it.
  */
 export function isCodeRow(el) {
-  if (!hasLocalClass(el, '_line_')) return false
-  if (hasLocalClass(el, '_path_') || hasLocalClass(el, '_gap_')) return false
+  if (!hasLocalClass(el, 'line')) return false
+  if (hasLocalClass(el, 'path') || hasLocalClass(el, 'gap')) return false
   return true
 }
 
 /** A separator row: the hidden path, or the `⋯` between hunks. */
 function isSeparatorRow(el) {
-  return hasLocalClass(el, '_path_') || hasLocalClass(el, '_gap_')
+  return hasLocalClass(el, 'path') || hasLocalClass(el, 'gap')
 }
 
 /** Is this card inside a tool row? The stylesheet's own scope. */
@@ -212,10 +221,10 @@ function insideToolView(card) {
 function bodyOf(card) {
   const children = card && card.children ? card.children : []
   for (let i = 0; i < children.length; i += 1) {
-    if (hasLocalClass(children[i], '_body_')) return children[i]
+    if (hasLocalClass(children[i], 'body')) return children[i]
   }
   if (card && typeof card.querySelector === 'function') {
-    const nested = card.querySelector('[class*="_body_"]')
+    const nested = card.querySelector('[class*="_body"]')
     if (nested && nested !== card) return nested
   }
   return null

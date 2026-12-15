@@ -54,8 +54,20 @@ const PROFILE_DIR = join(DSH_HOME, 'profiles', PROFILE)
  */
 const CORE_BUNDLES = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']
 
+/**
+ * Bundles the 0.3.0-rc.2 installation mounts for a Desktop profile itself:
+ * they are not profile dependencies (the app resolves them from app.asar), so
+ * the (c) dependency check must not call them unresolved. Only the three
+ * desktop-layer bundles the shipped desktop profile adds to the web template.
+ */
+const HOST_BUNDLES = new Set([
+  '@deepseek-ai/dsh-desktop-host',
+  '@deepseek-ai/dsh-experimental-terminal-bundle',
+  '@deepseek-ai/dsh-experimental-plugin-market-bundle',
+])
+
 /** The plugins this repository ships, and the order its profiles use. */
-const REPO_PLUGINS = ['dsh-system-fonts', 'dsh-cds-theme', '@hwfee/dsh-usage-stats', '@hwfee/dsh-genui']
+const REPO_PLUGINS = ['dsh-system-fonts', 'dsh-cds-theme']
 
 const findings = []
 const record = (level, check, message, fix) => {
@@ -108,7 +120,7 @@ if (!existsSync(PROFILE_DIR)) {
 
         // (c) every bundle must resolve to an installed package.
         for (const name of bundles) {
-          if (CORE_BUNDLES.includes(name)) continue
+          if (CORE_BUNDLES.includes(name) || HOST_BUNDLES.has(name)) continue
           if (!Object.hasOwn(deps, name)) {
             record('fail', 'bundles',
               `bundle "${name}" is listed but is not a dependency — the row cannot resolve`,

@@ -14,8 +14,6 @@
 param(
   [string]$Profile = 'desktop',
   [string[]]$Only,
-  # context-rail is deliberately not installed by default.
-  [switch]$IncludeContextRail,
   [string]$Registry = 'https://registry.npmjs.org',
   [switch]$DryRun
 )
@@ -34,9 +32,6 @@ if (-not $dsh) {
 }
 
 $packages = @(Get-ReleasePackages -RepoRoot $repoRoot)
-if (-not $IncludeContextRail) {
-  $packages = @($packages | Where-Object { $_.Name -ne '@hwfee/dsh-context-rail' })
-}
 if ($Only -and $Only.Count -gt 0) {
   $packages = @($packages | Where-Object { $Only -contains $_.Name -or $Only -contains $_.Slug })
 }

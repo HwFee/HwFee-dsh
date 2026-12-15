@@ -2976,6 +2976,45 @@ await test('a rebuild against a live CSSOM is byte-identical across applies', ()
 
 // --------------------------------------------------------------------- report
 
+// -------------------------------- 0.3.0-rc.2 list-slot item roots contract
+
+await test('0.3.0-rc.2 list item roots: the host font group is found through [data-slot-item]', () => {
+  // The 0.3.0-rc.2 list-slot contract puts one display:contents
+  // [data-slot-item] wrapper around every winner: the outlet's direct children
+  // are wrappers, not rows. The merger must unwrap that level when it resolves
+  // the group; without this the group root would be the wrapper itself and
+  // every row would be misread as a collapsed group.
+  const bundle = loadClientBundle()
+  const dom = makeHostSettingsDom(bundle, { collapsed: false })
+  const outlet = bundle.document.createElement('div')
+  outlet.setAttribute('data-slot', 'settings.general.item')
+  for (const child of dom.outlet.children.slice()) {
+    const item = bundle.document.createElement('div')
+    item.setAttribute('data-slot-item', '')
+    item.appendChild(child)
+    outlet.appendChild(item)
+  }
+  const merger = bundle.api.__internals.merger
+  const slots = bundle.api.__internals.panel.slots
+  const rows = []
+  for (const slot of slots) {
+    const item = bundle.document.createElement('div')
+    item.setAttribute('data-slot-item', '')
+    const el = bundle.document.createElement('div')
+    el.setAttribute('data-dsf-row', slot.id)
+    item.appendChild(el)
+    outlet.appendChild(item)
+    merger.note(slot.id, el, slot.order, slot.role || null)
+    rows.push(el)
+  }
+  assert.equal(merger.attempt(), true, 'the group is resolved through the item roots')
+  assert.equal(merger.isMerged(), true, 'all rows are seated inside the live region')
+  assert.equal(merger.region(), dom.region)
+  for (const row of rows) assert.equal(row.parentNode, dom.region)
+})
+
+// --------------------------------------------------------------------- report
+
 process.stdout.write(`\n${passed} passed, ${failures.length} failed\n`)
 if (failures.length > 0) {
   for (const f of failures) {

@@ -1523,12 +1523,12 @@ test('no markdown-body rule hard-codes a host surface or a Windows hook', functi
 test('the settings hairline only claims cells that hold a row', function () {
   const rules = parseRules(buildCssFor(sanitize({})))
   for (const slot of ['settings.general.item', 'settings.appearance.item']) {
-    const selector = '[data-slot="' + slot + '"] > *'
+    const selector = '[data-slot="' + slot + '"] > [data-slot-item]'
     const painted = rules.filter(function (rule) {
       return rule.selector.includes(selector) && /border-bottom:\s*0?\.5px/.test(rule.body)
     })
     assert.equal(painted.length, 1, slot + ' must have exactly one hairline rule, got ' + painted.length)
-    assert.match(painted[0].selector, /> \*:where\(:not\(:empty\)/,
+    assert.match(painted[0].selector, /> \[data-slot-item\]:not\(:empty\) > \*:where\(/,
       'an empty slot cell must not inherit the row hairline: ' + painted[0].selector)
     assert.match(painted[0].selector, /:not\(\[data-slot-error\]\)/,
       'a crashed occupant must not claim row spacing: ' + painted[0].selector)
@@ -1541,7 +1541,7 @@ test('the settings hairline only claims cells that hold a row', function () {
       return rule.selector.includes(selector) && /border-bottom:\s*none/.test(rule.body)
     })
     assert.equal(cleared.length, 1, slot + ' must clear the hairline on its last cell')
-    assert.match(cleared[0].selector, /> \*:last-child/,
+    assert.match(cleared[0].selector, /> \[data-slot-item\]:last-child > \*/,
       'the last cell keeps the host\'s own clearing rule: ' + cleared[0].selector)
   }
 })
@@ -1563,7 +1563,7 @@ test('code blocks wrap by default and the wrap toggle is removed', function () {
   assert.match(pre.body, /overflow-wrap:\s*anywhere/, 'wrapped code must break long tokens')
 
   const lines = rules.find(function (rule) {
-    return rule.selector.includes('[data-code-wrap] [class*="_line_"]') && /white-space:\s*pre-wrap/.test(rule.body)
+    return rule.selector.includes('[data-code-wrap] [class*="_line"]') && /white-space:\s*pre-wrap/.test(rule.body)
   })
   assert.ok(lines, 'diff/read line rows are not <pre>, so they need their own wrap rule')
 
@@ -1669,14 +1669,14 @@ test('diff card: symmetric seat matches read cards without padding the full-blee
 test('diff card: no path line, full bleed, numbered gutter', function () {
   const rules = parseRules(buildCssFor(sanitize({})))
   const path = rules.find(function (rule) {
-    return rule.selector.includes('[data-diff] [class*="_path_"]')
-      && rule.selector.includes('[data-read] [class*="_path_"]')
+    return rule.selector.includes('[data-diff] [class*="_path"]')
+      && rule.selector.includes('[data-read] [class*="_path"]')
       && /display:\s*none/.test(rule.body)
   })
   assert.ok(path, 'the in-card path line must be hidden for edit and read alike')
 
   const body = rules.find(function (rule) {
-    return rule.selector.includes('[data-diff] > [class*="_body_"]')
+    return rule.selector.includes('[data-diff] > [class*="_body"]')
   })
   assert.ok(body, 'expected the diff body to be styled')
   assert.match(body.body, /grid-template-columns:\s*minmax\(0, 1fr\)/,
@@ -1687,7 +1687,7 @@ test('diff card: no path line, full bleed, numbered gutter', function () {
     // The selector now carries `:not([class*="_path_"]):not([class*="_gap_"])`
     // between the row class and `::after` — a separator must not be numbered —
     // so this matches the same rule without pinning the two names adjacent.
-    return /\[data-diff\] \[class\*="_line_"\]/.test(rule.selector)
+    return /\[data-diff\] \[class\*="_line"\]/.test(rule.selector)
       && /::after/.test(rule.selector)
       && /content:\s*counter\(cds-diff-line\)/.test(rule.body)
   })

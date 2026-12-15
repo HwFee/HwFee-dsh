@@ -15,13 +15,12 @@
 | [`tool-cards-shell.md`](tool-cards-shell.md) | shell 卡片的请求/输出结构 |
 | [`tool-cards-bash-terminal.md`](tool-cards-bash-terminal.md) | Git Bash 与终端卡片的结构差异 |
 | [`tool-cards-search-plan.md`](tool-cards-search-plan.md) | 搜索、计划、提问卡片的结构 |
-| [`usage-stats-contract.md`](usage-stats-contract.md) | 用量面板的数据来源、聚合口径与缓存契约 |
-| [`genui-architecture.md`](genui-architecture.md) | 生成式 UI 的帧隔离、运行时与消息通道 |
-| [`genui-audit.md`](genui-audit.md) | 生成式 UI 的越界审计与结论 |
-| [`rightbar-api-notes.md`](rightbar-api-notes.md) | 右侧栏相关的宿主 API 取证 |
-| [`perf-audit.md`](perf-audit.md) | 性能基线：CSSOM 读取、观察器数量、产物预算 |
 | [`replication-toggles.md`](replication-toggles.md) | 组件复刻开关的边界与判定 |
-| [`reference-absorption-ledger.md`](reference-absorption-ledger.md) | 参考实现吸收台账：哪些做了、哪些没做、为什么 |
-| [`reference-next-wave.md`](reference-next-wave.md) | 参考实现的下一批候选项 |
 | [`handoff.md`](handoff.md) | 当前状态交接：已发布版本、渠道、环境事实、遗留项 |
 | [`install-plugins.md`](install-plugins.md) | Agent 执行手册：装/升级命令、层判定谓词、挂载验证、失败时唯一允许的动作 |
+| [`upstream-parity-audit.md`](upstream-parity-audit.md) | DSH 0.3.0-rc.2 宿主真实 surface 的核验与 polyfill 退场台账（`host-contract-baseline.json` 的说明） |
+| [`portfolio-sunset.md`](portfolio-sunset.md) | 组合裁剪与有序退市：删了什么、留了什么、npm deprecate 待确认清单 |
+| [`verification-0.3.0-rc.2.md`](verification-0.3.0-rc.2.md) | 真实 0.3.0-rc.2 Web 客户端的 DOM 验收数据、截图与命令结果 |
+
+`host-contract-baseline.json` 是 `node tools/host-contract.mjs --write` 从当前安装的
+`app.asar` 生成的机器可读契约基线（design tokens / data-* hooks / slots / primitives 导出表）。

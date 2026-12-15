@@ -340,37 +340,12 @@ function shorten(text) {
 // accident is a parse-and-execute sink for data that came from a session log, a
 // model name or a font family. That is still the rule.
 //
-// `genui` is the one documented exception, and it is an exception to the LETTER,
-// not to the reasoning: its entire published feature is "the model writes React
-// and the card renders it", so a string must become a function or the plugin has
-// no reason to exist. The exemption below is deliberately loud — it prints the
-// file, the line and the trade-off on every audit run — and it is scoped to one
-// package and one file, so it cannot quietly cover a second caller.
-//
-// WHAT MAKES THE EXEMPTION SAFE TO GRANT, and what does not:
-//   - the evaluated string is the model's own tool argument, not log data;
-//   - the file that evaluates it runs INSIDE the card's sandboxed iframe, whose
-//     document has an opaque origin (`sandbox="allow-scripts"`, no
-//     `allow-same-origin`) and a CSP with `connect-src 'none'`. The isolation is
-//     the frame, not a mask list: `frame-html.js` builds the document, and
-//     `card.js` is the only host-side path a card message can travel;
-//   - the previous same-origin evaluator (`client/src/sandbox.js`) is DELETED.
-//     If it ever comes back, this exemption no longer covers it: the filename
-//     below is exact, and `client/src` is scanned recursively, so a new
-//     evaluator anywhere else — including a renamed copy — still fails.
-//   - `test/frame.test.mjs` pins the frame's guarantees and the message gate.
-// The exemption would NOT be grantable for a plugin that evaluates data it did
-// not itself receive as a tool argument.
+// NO EXEMPTIONS. The former generated-UI exemption was retired with the plugin in
+// the Portfolio Sunset; no surviving plugin evaluates a string, so the rule is
+// absolute again.
 
 /** Packages allowed to evaluate a string, with the reason printed on every run. */
-const DYNAMIC_CODE_EXEMPT = {
-  genui: {
-    file: 'client/src/frame/runtime.js',
-    why: 'evaluates the model-authored React snippet that is this plugin\'s entire feature, '
-      + 'inside the card\'s opaque-origin sandboxed iframe; the frame boundary and the '
-      + 'confirm-before-send gate are asserted in test/frame.test.mjs',
-  },
-}
+const DYNAMIC_CODE_EXEMPT = {}
 
 function checkDynamicCode(plugin) {
   const files = jsFiles(join(plugin.dir, 'lib')).concat(
@@ -643,10 +618,6 @@ function checkObserverLife(plugin) {
 
 /**
  * A real storage ACCESS, as opposed to the words "localStorage" appearing in
- * source. The distinction is not pedantic: `genui` names `localStorage` as an
- * object key (the sandbox's redirect table) and inside a Markdown table in a
- * skill body, and both were reported as unguarded accesses.
- *
  * An access is a member read on the storage object — `localStorage.getItem(…)`,
  * `window.localStorage`, `x.sessionStorage[key]` — or a binding that captures
  * it. A bare identifier that is a property NAME (`{ localStorage: '…' }`) or
@@ -813,11 +784,8 @@ function checkEffectReturns(plugin) {
  * dead key that reads as a feature flag to the next maintainer).
  *
  * WHAT IS CHECKABLE STATICALLY. Each plugin declares its state keys in
- * `client/src/constants.js` (`DEFAULT_STATE`) and its rows either in
- * `client/src/panel.js` (cds-theme: `toggleSlots` entries carrying `key`) or in
- * `client/src/settings.js` (usage-stats: a row list). Those are two different
- * shapes, so this reads each plugin's real shape rather than pretending one
- * fits both.
+ * `client/src/constants.js` (`DEFAULT_STATE`) and its rows in
+ * `client/src/panel.js` (cds-theme: `toggleSlots` entries carrying `key`).
  *
  * NOT EVERY KEY IS A SWITCH. `warmth`, `radiusScale`, `elevation` and `accent`
  * are continuous values with rows, and `enabled` is the master switch; a

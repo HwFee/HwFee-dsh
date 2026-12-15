@@ -9,9 +9,9 @@
 //     contains the plugin, and a git subdirectory is not installable anyway
 //     (pnpm installs the repository root and ignores `&path:`).
 //   * only the version in the manifest is listed. Older versions are not
-//     offered: `@hwfee/dsh-usage-stats@0.1.1` registers the pre-rename bundle id
-//     and takes the whole web boot down, so a market that offered it would be a
-//     trap. Publish first, then run this.
+//     offered: an old release can carry a stale bundle id and take the whole
+//     web boot down, so a market that offered it would be a trap. Publish
+//     first, then run this.
 //
 // Usage: node market/build-index.mjs
 
@@ -26,18 +26,10 @@ const registry = 'https://registry.npmjs.org'
 const categories = {
   'dsh-cds-theme': 'appearance',
   'dsh-system-fonts': 'appearance',
-  '@hwfee/dsh-genui': 'interface',
-  '@hwfee/dsh-predict': 'interface',
-  '@hwfee/dsh-git-bash': 'tools',
-  '@hwfee/dsh-usage-stats': 'usage',
-  '@hwfee/dsh-context-rail': 'interface',
 }
 
 const categoryTitles = {
   appearance: { en: 'Appearance', zh: '外观' },
-  interface: { en: 'Interface', zh: '界面' },
-  tools: { en: 'Tools', zh: '工具' },
-  usage: { en: 'Usage & cost', zh: '用量与费用' },
 }
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'))
@@ -99,8 +91,8 @@ const index = {
   format: 1,
   title: { en: 'HwFee DSH Plugins', zh: 'HwFee 插件集' },
   description: {
-    en: 'Generative UI, a prompt predictor, a Git Bash shell, a Claude Design System theme, system fonts and a usage panel for DeepSeek Harness.',
-    zh: 'DeepSeek Harness 的生成式界面、下一句预测、Git Bash shell、Claude 设计系统主题、系统字体与用量面板。',
+    en: 'A Claude Design System theme and system fonts for DeepSeek Harness.',
+    zh: 'DeepSeek Harness 的 Claude 设计系统主题与系统字体。',
   },
   metadata: {
     categories: Object.fromEntries(used.map((id) => [id, categoryTitles[id]])),

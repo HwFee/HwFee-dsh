@@ -54,7 +54,7 @@ export const BUBBLE_RADIUS = 18
  *   `statTypography` — tabular figures in the composer's stat pills and the CDS
  *       dt/dd ladder in the two usage popovers.
  *   `buttonSpring` — the reference's 15-stop spring on this plugin's own controls
- *       (`.dct-swatch` / `.dct-toggle` / `.dct-mode-cube`). Its three curve tokens
+ *       (`.dct-swatch` / `.dct-mode-cube`). Its three curve tokens
  *       were always unconditional; now the consuming transitions are too.
  *
  * DELETED — the user could not see a difference, and each measurement agreed:

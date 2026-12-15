@@ -72,23 +72,6 @@ export const PANEL_CSS = [
   '.dct-slider-value { flex: none; min-width: 52px; text-align: right; color: var(--dsw-alias-label-secondary);',
   '  font-size: 12px; font-variant-numeric: tabular-nums; }',
 
-  // Toggle: geometry and colour copied from the host's own `Switch`
-  // (`_switch_1ik0f_5`: 36×20, 999px, 2px inset, thumb translate 16px, on-state
-  // `--dsw-alias-brand-primary`). An earlier version was 40×22 with an 18px
-  // travel and the interactive accent, so it sat a size larger AND a shade
-  // brighter than the shipped switch two rows above it in the same list.
-  '.dct-toggle { position: relative; flex: none; width: 36px; height: 20px; padding: 2px;',
-  '  box-sizing: border-box; cursor: pointer;',
-  '  border: none; border-radius: 999px; background: var(--dsw-alias-border-l3);',
-  '  transition: background-color .12s cubic-bezier(.16, 1, .3, 1); }',
-  '.dct-toggle[aria-checked="true"] { background: var(--dsw-alias-brand-primary); }',
-  '.dct-toggle:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);',
-  '  outline-offset: 2px; }',
-  '.dct-toggle-thumb { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;',
-  '  background: #ffffff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .16), 0 1px 2px rgba(0, 0, 0, .2);',
-  '  transition: transform .12s cubic-bezier(.16, 1, .3, 1); }',
-  '.dct-toggle[aria-checked="true"] .dct-toggle-thumb { transform: translateX(16px); }',
-
   // Theme-mode cubes: the host's own three-cube row, re-expressed with CDS
   // geometry. The host's cube is `.5px` border + `--dsw-radius-xl` + 2px ground;
   // here the cubes are shorter and wider so three fit beside a 160px slider
@@ -207,6 +190,13 @@ export function createPanel({ React, primitives, settings, themeMode }) {
   const IconSun = primitives ? primitives.IconLightOutlineMedium : null
   const IconMoon = primitives ? primitives.IconDarkOutlineMedium : null
   const IconSystem = primitives ? primitives.IconFollowsystemOutlineMedium : null
+  // HOST PRIMITIVE CONVERGENCE (0.3.0-rc.2): the settings Switch is a public
+  // primitive export again. Feature-detect it at construction time: when the
+  // host ships it, render the real host control (same aria/role contract and
+  // appearance as the built-in settings rows), not a look-alike copy. When an
+  // older host has no Switch export the branch degrades to the bare button
+  // without pretending to be a host control.
+  const Switch = primitives && typeof primitives.Switch === 'function' ? primitives.Switch : null
 
   // A panel built without the host theme service (unit tests, a host without the
   // service) still has to construct; the row then reads `available() === false`
@@ -434,19 +424,25 @@ export function createPanel({ React, primitives, settings, themeMode }) {
     const t = makeT(props.t)
     const state = useStoreValue(settings, settings.getState)
     const on = state[slot.key] !== false
+    const set = function (next) { settings.setState({ [slot.key]: next }) }
     return React.createElement('div', { className: 'dct-row' },
       React.createElement('div', { className: 'dct-row-text' },
         React.createElement('div', { className: 'dct-title' }, t(slot.titleKey)),
         React.createElement('div', { className: 'dct-desc' }, t(slot.descKey))),
       React.createElement('div', { className: 'dct-control' },
-        React.createElement('button', {
-          type: 'button',
-          className: 'dct-toggle',
-          role: 'switch',
-          'aria-checked': on,
-          'aria-label': t(slot.titleKey),
-          onClick: function () { settings.setState({ [slot.key]: !on }) },
-        }, React.createElement('span', { className: 'dct-toggle-thumb' }))))
+        Switch !== null
+          ? React.createElement(Switch, {
+              checked: on,
+              onChange: set,
+              label: t(slot.titleKey),
+            })
+          : React.createElement('button', {
+              type: 'button',
+              role: 'switch',
+              'aria-checked': on,
+              'aria-label': t(slot.titleKey),
+              onClick: function () { set(!on) },
+            })))
   }
 
   const accentSlot = {

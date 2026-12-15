@@ -1167,6 +1167,7 @@ window.__ModuleLoader__.load({
       const MenuItemButton = primitives2 ? primitives2.MenuItemButton : null;
       const Input = primitives2 ? primitives2.Input : null;
       const IconChevron = primitives2 ? primitives2.IconChevronDownOutlineRegular : null;
+      const IconChevronUp = primitives2 ? primitives2.IconChevronUpOutlineRegular : null;
       const IconCheck = primitives2 ? primitives2.IconCheckOutlineRegular : null;
       const IconSearch = primitives2 ? primitives2.IconSearchOutlineRegular : null;
       const handle = locale2 || createLocaleHandle(DEFAULT_LOCALE);
@@ -1430,6 +1431,8 @@ window.__ModuleLoader__.load({
           if (next !== raw) settings2.setState({ [slot.key]: next });
         };
         const chevron = function(up) {
+          if (up && IconChevronUp) return React2.createElement(IconChevronUp, { size: 9 });
+          if (!up && IconChevron) return React2.createElement(IconChevron, { size: 9 });
           return React2.createElement("svg", {
             width: 9,
             height: 9,
@@ -1939,17 +1942,25 @@ window.__ModuleLoader__.load({
       while (current && current.parentNode && current.parentNode !== list) current = current.parentNode;
       return current && current.parentNode === list ? current : null;
     }
+    function unwrapItemRoot(entry) {
+      if (entry === null || attr(entry, "data-slot-item") === null) return entry;
+      const kids = childrenOf(entry).filter(function(kid) {
+        return !isOurRow(kid);
+      });
+      if (kids.length !== 1) return entry;
+      return kids[0];
+    }
     function findHostFontGroup(list) {
       let hit = null;
       eachDescendant(list, (node) => {
         if (hit !== null || !isExpanderButton(node)) return;
-        const row = childOfList(node, list);
+        const row = unwrapItemRoot(childOfList(node, list));
         if (row !== null && !isOurRow(row) && subtreeHasPx(row)) hit = row;
       });
       if (hit !== null) return hit;
       eachDescendant(list, (node) => {
         if (hit !== null || !isFamilyInput(node)) return;
-        const row = childOfList(node, list);
+        const row = unwrapItemRoot(childOfList(node, list));
         if (row !== null && !isOurRow(row)) hit = row;
       });
       return hit;

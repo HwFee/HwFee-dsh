@@ -107,7 +107,7 @@ const PACKAGE_NAME = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')
 '  id: ' + JSON.stringify(PACKAGE_NAME) + ',\n' +
 ```
 
-**绝对不要在构建脚本里硬编码 id。** 这是本仓库最贵的一次教训：`dsh-usage-stats` 改名为 `@hwfee/dsh-usage-stats` 时，patch 行改了、构建脚本里那行没改，结果 bundle 用旧 id 注册，宿主重试后抛出 `client-modules: duplicate factory registration`，**整个 web boot 挂掉**，应用无法启动。
+**绝对不要在构建脚本里硬编码 id。** 这是本仓库最贵的一次教训：一个插件改包名时，patch 行改了、构建脚本里那行没改，结果 bundle 用旧 id 注册，宿主重试后抛出 `client-modules: duplicate factory registration`，**整个 web boot 挂掉**，应用无法启动。
 
 ### 5. 测试
 
@@ -115,7 +115,7 @@ const PACKAGE_NAME = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')
 
 | 类型 | 断言什么 | 参照 |
 |---|---|---|
-| 清单契约 | patch name == 包名；`main`/`exports`/`files` 指向的文件存在 | `test/manifest.test.mjs`（三个插件都有，可直接复制） |
+| 清单契约 | patch name == 包名；`main`/`exports`/`files` 指向的文件存在 | `test/manifest.test.mjs`（现有两个插件都有，可直接复制） |
 | 纯逻辑 | 算法、解析、格式化——不碰 DOM | 各插件的 `*.test.mjs` |
 | DOM 行为 | 用假 DOM 驱动标记、监听、清理 | `cds-theme/test/hero.test.mjs` |
 | 回归守卫 | **每个修过的 bug 一条**，且验证过「改回旧代码它会红」 | `cds-theme/test/ripple.test.mjs` 的反馈环那条 |
@@ -156,7 +156,7 @@ grep -A2 '__ModuleLoader__.load' client/client.js   # id 应等于新包名
 #    6. 重建 pnpm-lock.yaml：cd <profile> && pnpm install --lockfile-only
 ```
 
-**不要改的东西**：`PLUGIN_ID` 之外的内部 id。`STORAGE_KEY`、`SETTINGS_ROW_ID`、`LOCALE_NS`、路由路径都属于用户数据或跨插件契约，改它们会丢设置或让别人的测试失败。`usage-stats` 改包名时只动了 `PLUGIN_ID`，其余全部保留——这是正确示范。
+**不要改的东西**：`PLUGIN_ID` 之外的内部 id。`STORAGE_KEY`、`SETTINGS_ROW_ID`、`LOCALE_NS`、路由路径都属于用户数据或跨插件契约，改它们会丢设置或让别人的测试失败。改包名时只动 `PLUGIN_ID` 才是正确示范。
 
 **重启才算生效**：bundle 在页面启动时加载，浏览器已经取过模块图。改完 bundle 只刷新页面**不够**，必须退出应用重开。
 
@@ -173,7 +173,7 @@ grep -A2 '__ModuleLoader__.load' client/client.js   # id 应等于新包名
 | 形态 | 构建 | 运行期 |
 |---|---|---|
 | 注释里单个反引号，后面是普通单词（如 `` `text-code` `` 的其中半个） | **esbuild 报错** `Expected ";" but found "text"`，指向注释行 | 到不了运行期 |
-| 注释里有**成对**反引号，中间是合法表达式（如 `` `.text - code` ``） | **构建成功** | 宿主报 `@hwfee/dsh-git-bash: import failed: code is not defined`，**整个 web boot 挂掉**，用户看到「应用无法启动」 |
+| 注释里有**成对**反引号，中间是合法表达式（如 `` `.text - code` ``） | **构建成功** | 宿主报 `<包名>: import failed: code is not defined`，**整个 web boot 挂掉**，用户看到「应用无法启动」 |
 
 第二种最贵：退出码是 0，产物是新的，`--check` 也过（它只比对内容是否最新）。实测发生在 2026-10-21。
 
@@ -260,7 +260,7 @@ node tools/preflight.mjs          # profile bundles / link 安装 / patch 行 / 
 | 端到端 + 视觉 | `.work/e2e*.mjs` + 截图 | 真渲染器里的布局与交互——单测覆盖不到的 |
 | 启动自检 | `preflight` + `launch-desktop` | profile 被削、link 失效、patch 损坏、cookie 堆积 |
 
-**代码断言绿了不代表界面对。** 涉及 UI 的改动必须截图并**逐张看**：`genui` 的「标题居中」断言量的是标题盒子与卡片盒子，文字明显靠左时它照样通过——满宽行的盒子中心永远等于卡片中心。是截图发现的。完整流程见「七、开发一个新插件的完整流水线」第 3 步。
+**代码断言绿了不代表界面对。** 涉及 UI 的改动必须截图并**逐张看**：「标题居中」的盒子断言量的是标题盒子与卡片盒子，文字明显靠左时它照样通过——满宽行的盒子中心永远等于卡片中心。是截图发现的。完整流程见「七、开发一个新插件的完整流水线」第 3 步。
 
 **应用起不来时，先跑 `node tools/preflight.mjs`，不要反复重启。** 它检查的都是"应用看起来正常、插件却不见"的静默故障，每条 FAIL 都附带修复命令。当前覆盖：
 
@@ -278,7 +278,6 @@ cookie 堆积的清理脚本单独一份：`node tools/reset-auth-cookies.mjs`�
 | 插件 | 测试数 | 版本 |
 |---|---|---|
 | `dsh-cds-theme` | 592 | 0.1.10 |
-| `@hwfee/dsh-usage-stats` | 119 | 0.1.5 |
 | `dsh-system-fonts` | 23 | 0.1.3 |
 
 数字会随改动增长，**以实际运行结果为准**，不必回头改这张表；它只用来发现"某次改动把测试弄丢了"。
@@ -319,7 +318,7 @@ npm test     # 新鲜度检查 → 清单契约 → 全部单测
 
 ### 3. 端到端 + 视觉验证
 
-**E2E 不能只有代码断言，必须截图，并且逐张看。** 这是本仓库已经踩过的坑：`genui` 的「标题居中」几何断言量的是**标题盒子与卡片盒子**，而块级行是满宽的，盒子中心永远等于卡片中心——文字明显靠左时断言依然通过。只有截图能看见。断言本身也没错，错在量错了对象。
+**E2E 不能只有代码断言，必须截图，并且逐张看。** 这是本仓库已经踩过的坑：块级行是满宽的，盒子中心永远等于卡片中心——「标题居中」的盒子断言在文字明显靠左时依然通过。只有截图能看见。断言本身也没错，错在量错了对象。
 
 **每一条实机验证都必须留下截图，没有截图就不算验证过。** 这条没有例外：设置行、菜单、ghost、Tab 接受、刷新后的持久化，每个场景一张，落在 `.work/shots/<suite>/` 并按顺序命名。纯逻辑单测（不碰 DOM、不渲染界面）无法截图，必须在报告里**明确写「不适用：纯逻辑单测」**，而不是省略。写测试脚本时就把截图调用写进每个场景，不要等事后补——补拍出来的图往往证明不了当时的那条断言。
 
@@ -556,7 +555,7 @@ pwsh market/verify-mount.ps1        # 逐包：row name 能解析到包、bundle
 
 **版本号必须从 npm 实时读取，不能写死。** 写死的话，发布失败时脚本会拿旧版本去测，然后通过——它测的根本不是你要发的东西。
 
-**Releases 按包分 tag**：三个包版本独立演进（`cds-theme 0.1.4` / `system-fonts 0.1.1` / `usage-stats 0.1.2`），共用一个 tag 无法表达。规则是 `<plugin>-v<version>`，例如 `cds-theme-v0.1.4`。**scoped 包的资产名要去掉 scope**：`@hwfee/dsh-usage-stats` 的 tarball 是 `hwfee-dsh-usage-stats-<v>.tgz`，写错就是 404。
+**Releases 按包分 tag**：两个包版本独立演进（`cds-theme 0.1.4` / `system-fonts 0.1.1`），共用一个 tag 无法表达。规则是 `<plugin>-v<version>`，例如 `cds-theme-v0.1.4`。
 
 **报告要提交进仓库。** 跑过但不记录的矩阵，等于没人能事后核查。报告里包含实测版本、每条路径的实际安装版本、以及失败时的原始报错。当前基线见 [market/install-matrix.md](market/install-matrix.md)。
 
@@ -566,7 +565,7 @@ pwsh market/verify-mount.ps1        # 逐包：row name 能解析到包、bundle
 
 | 渠道 | 要求 | 状态 |
 |---|---|---|
-| npm | `dsh.bundle` + 已发布版本 | 六个包已上线 |
+| npm | `dsh.bundle` + 已发布版本 | Portfolio Sunset 后两个包已上线（`cds-theme` / `system-fonts`） |
 | **git 源（子目录）** | **不可用** —— pnpm 只装仓库根，`&path:` 被忽略 | 已验证失败 |
 | Release tarball URL | 无需 npm 账号 | 可用，见 Releases |
 | 本地 `link:` | 开发用 | 可用 |
@@ -670,7 +669,7 @@ slot             读它的那一行
 
 `uiFontFamily` 漏在 `sanitize` 里时，组件读到 `undefined` → 反复渲染 → React 报 **#185（maximum update depth）** → 宿主把异常吞成空的 `<div data-slot-error>`，**行根本不出现，控制台也没有说人话的错误**。`test/ui-font-role.test.mjs` 现在断言「`DEFAULT_STATE` 的每个键都能活着穿过 `sanitize`」，这条比逐键断言更能防下一次。
 
-**两行不要自己画横线。** cds-theme 有一条 `[data-slot="settings.general.item"] > *` 给所有设置行画 `border-l2` 的底线。插件行如果自己写 `border: 0.5px solid var(--dsw-alias-border-l1)`，**特异性输给那条**（单类选择器 vs 属性+子代），结果反而显示成主题的 `l2`——看起来「这条线特别粗」，实际是两条规则打架。设置行**不要自己画线**，让主题画。
+**两行不要自己画横线。** cds-theme 有一条 `[data-slot="settings.general.item"] > [data-slot-item]:not(:empty) > *` 给所有设置行画 `border-l2` 的底线。插件行如果自己写 `border: 0.5px solid var(--dsw-alias-border-l1)`，**特异性输给那条**（单类选择器 vs 属性+子代），结果反而显示成主题的 `l2`——看起来「这条线特别粗」，实际是两条规则打架。设置行**不要自己画线**，让主题画。
 
 **`EFFECTIVE_FONT_VAR` 要跟上。** 新增角色只加 slot 不够：`effectiveDefaultFamily()` 靠这张表把「空值」翻译成「当前实际生效的字族名」。漏了 `ui` 时，未设置的 UI 行永远显示「默认字体」，而另外三行显示 `Anthropic Sans`——同一个状态，两种说法。
 
@@ -691,39 +690,7 @@ slot             读它的那一行
 
 ---
 
-## 十三、生成式 UI（genui）的边界
-
-**1. 注入的 vendor CSS 必须把每一条选择器都限定在卡片根下。** genui 移植了 ZCode 的 `visualize.css`，上游是给整页用的：`svg`、`h1`、`th`、`code`、`.table`、`.text-warning` 都是全局选择器。这张表注入的是**宿主的页面**，不是卡片自己的文档。移植脚本必须遍历规则树：`@media` / `@supports` 递归处理，`@keyframes` / `@font-face` 跳过，其余选择器统一加 `.dsh-genui-card` 前缀。
-
-违反会怎样：第一次是 `svg { display: block }` 把应用里每个内联图标变成块级，文件引用图标变成单独一行；第二次是页面类（`.table`、`.text-warning`）作用到宿主文字，用户看到工具摘要/卡片外文本被染色，关掉 genui 才消失。**一个手工维护的 BARE 列表挡不住新选择器**——`test/vendor-css.test.mjs` 现在遍历整张表，任何不以 `.dsh-genui-card` 开头的选择器都会红。
-
-**2. 模型返回的可能是组件函数，不是元素。** 契约写的是「返回 React 元素的函数体」，但模型经常写 `return function Card() { … }`。React 会忽略函数子节点，于是工具报告成功、卡片只有标题、正文空白。`client/src/frame/runtime.js` 在返回值是大写开头的函数（或带 `isReactComponent` 的类）时用 `React.createElement` 挂载它。
-
-违反会怎样：「说渲染好了但什么都没有」——卡片 body 为空，模型和用户都以为成功。**当前没有测试守这条**：`test/sandbox.test.mjs` 随同源沙箱一起删掉了，那条断言没有搬进 `test/frame.test.mjs`。这是已知缺口，不是「已覆盖」——补测试时把它搬进 frame 套件。
-
-> 历史背景：旧实现是同源求值 + 掩码全局，探针必须 `try/catch`，因为被掩码的全局是 Proxy、`get` 会抛。那段代码和那个约束都已不存在——现在没有掩码列表，因为卡片碰不到宿主。
-
-**3. 模型片段只在没有 `allow-same-origin` 的沙箱帧里执行。** 卡片的 iframe 是 `sandbox="allow-scripts"` 且**不带** `allow-same-origin`，所以它的文档是 opaque origin：宿主页面、宿主存储与 cookie 对它不可读，不是被遮住而是读不到。帧内 CSP 再挡掉成文的网络 API、导航、嵌套帧与表单。判据在 `client/src/frame-html.js`（帧文档与 CSP）与 `client/src/frame/runtime.js`（帧内运行时），边界本身由 `test/frame.test.mjs` 按来源、origin、token 三个维度断言。
-
-违反会怎样：一旦加上 `allow-same-origin`，帧与宿主同源，卡片就能读到宿主的 DOM、`localStorage` 和 cookie——实测过的三条 `SecurityError` 全部消失，隔离退化成「同一页面里的另一个 div」。
-
-**4. `interact()` 只是请求，发送由宿主确认。** 卡片调用 `interact(text)` 后，宿主在**帧外**渲染一条确认行显示待发送的原句，只有用户点那个按钮才会进 `conversation.send`；丢弃则什么都不发，已有 pending 时再来一次请求会被忽略而不是顶掉。
-
-违反会怎样：直接把 `interact` 接到 `conversation.send`，等于卡片能替用户说话——这正是本版修掉的两个问题之一（另一个是同源执行）。
-
-**5. `client/src/frame/runtime.bundle.json` 也是必须提交的构建输入。** 它是帧内运行时（含构建期打包进去的 React、ReactDOM 与 scheduler）的产物，被 `client/client.js` 内嵌。`tools/build-client.mjs --check` 会同时校验它与 `client/client.js`。
-
-违反会怎样：只提交 `client/client.js` 而不提交 `runtime.bundle.json`，fresh clone 上 `npm test` 的第一项就红，而本地因为文件在磁盘上一直绿——和「改了源码没重建」是同一类静默失败。
-
-**6. 卡片就是答案，正文不要复述。** `lib/skill.js` 明确要求：画了卡片之后，正文最多一句引导或结论，不要再把卡片里的数字/标签列一遍。模型写代码时也常把同一组信息画成多页签——那是它的设计，不是插件行为。
-
-违反会怎样：同一信息出现两遍，卡片的存在反而拉长阅读。
-
-**7. `exclusive: true` 是「这一条事件只归我」，不是「我也要看这一条」。** 宿主的 `dispatchInput` 在某个 Definition 认领了事件后，会跳过**同一 target 上所有非 exclusive 的 Definition**（`dsh-client-ui-conversation/lib/client.js:2838`）。所以认领必须精确到「自己发起的那个 call」；列车式的 `tool/result` 一律认领，等于把全部工具结果从宿主自己的行里抢走。
-
-违反会怎样：**工具行全部变成琥珀色的「已停止」，正文没有输出**。宿主拿不到结果，步骤关闭时 `interruption()` + `projectBlock` 会把每个调用投影成合成的 `{ isError: true, error: { code: 'interrupted' } }`（`dsh-client-ui-chat/lib/client.js:10312`、`:10351`），行状态是 `stopped`，颜色来自 `--dsw-alias-state-warn-label`。这不是 CSS 泄漏：关掉 genui 的两个 `<style>` 标签，行色一个像素都不变——`test/answer-node.test.mjs` 现在钉死「结果只 update、不 exclusive」。
-
-## 十四、这份文件自己的规矩
+## 十三、这份文件自己的规矩
 
 这里的每条规则都对应一次真实故障。**新增规则时写清楚「违反会怎样」**——只说「应该这样」的规则，下一个人会绕过它。
 

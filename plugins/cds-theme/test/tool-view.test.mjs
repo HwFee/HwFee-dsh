@@ -772,13 +772,13 @@ test('the native read card gets four-sided breathing room (no owned read view)',
     refined.indexOf('[data-conversation-content] [data-slot="tool.call.toolview"] [class*="_bodyWrap"] > [data-read] {') + 160,
   )
   assert.ok(outerRule.includes('padding: 0 !important'), 'outer [data-read] wrapper must defeat the 6-class :not() selector')
-  assert.ok(refined.includes('[data-slot="tool.call.toolview"] [data-read] > [class*="_body_"]'))
+  assert.ok(refined.includes('[data-slot="tool.call.toolview"] [data-read] > [class*="_body"]'))
   assert.ok(refined.includes('padding: 8px 14px 10px 10px !important'), 'the inner body owns balanced padding alone')
-  assert.ok(refined.includes('[data-slot="tool.call.toolview"] [data-read] [class*="_line_"]'))
+  assert.ok(refined.includes('[data-slot="tool.call.toolview"] [data-read] [class*="_line"]'))
   assert.ok(refined.includes('line-height: 18px'), 'the leading relaxes from 16px to 18px')
-  assert.ok(refined.includes('[data-slot="tool.call.toolview"] [data-read] [class*="_gutter_"]'))
+  assert.ok(refined.includes('[data-slot="tool.call.toolview"] [data-read] [class*="_gutter"]'))
   assert.ok(refined.includes('font-variant-numeric: tabular-nums'))
-  assert.ok(refined.includes('[data-slot="tool.call.toolview"] [data-read] [class*="_expand_"]'))
+  assert.ok(refined.includes('[data-slot="tool.call.toolview"] [data-read] [class*="_expand"]'))
   assert.ok(refined.includes('calc(var(--dsl-read-gutter) + 12px)'))
 })
 

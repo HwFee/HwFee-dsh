@@ -7,7 +7,6 @@ import { installAppearanceNavIcon } from './navicon-slot.js'
 import { createPasteConverter } from './paste.js'
 import { createHeroOcean } from './ocean.js'
 import { createDiffNumberMarker } from './diffnumbers.js'
-import { installVariantHooks } from './varianthooks.js'
 import { createNativeCopyMarker } from './native-copy.js'
 import { createToolChromeMarker } from './tool-chrome.js'
 import { createNativeReadPathMarker } from './native-read-paths.js'
@@ -210,28 +209,6 @@ export function createLifecycle({ settings, bridge, styles, panel, React, primit
         marker.stop()
       }
     }, 'dsh-cds-theme: markdown body mark')
-
-    // THE TWO HOOKS THE TOOL-CARD RULES EXPECT. `data-read` and `data-diff` do
-    // not exist in the shipped DOM (a live probe: 47 rows with `data-variant`,
-    // 0 with either of those), so `varianthooks.js` stamps the cards from
-    // `data-variant`. Same gate as the rules that consume them — a mark with no
-    // rules is a no-op either way.
-    ctx.effect(function () {
-      if (typeof document === 'undefined') return function () {}
-      let dispose = null
-      const sync = function () {
-        const state = settings.getState()
-        const wanted = state.enabled !== false && state.refine !== false
-        if (wanted && dispose === null) dispose = installVariantHooks(document)
-        else if (!wanted && dispose !== null) { dispose(); dispose = null }
-      }
-      sync()
-      const unsubscribe = settings.subscribe(sync)
-      return function () {
-        unsubscribe()
-        if (dispose !== null) { dispose(); dispose = null }
-      }
-    }, 'dsh-cds-theme: payload card variant hooks')
 
     // Legacy tool primitives have text-copy controls outside the code banner.
     ctx.effect(function () {

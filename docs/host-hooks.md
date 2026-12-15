@@ -2,6 +2,18 @@
 
 *A DOM/CSS survey of the packaged client in the running Electron app, to find **stable** selector mount points for a theme plugin. Every conclusion carries a `file:line` citation.*
 
+> **2026-12-15 re-baseline note.** This page's line citations were taken from
+> earlier 0.2.x extracts and are historically useful, not current line
+> addresses. The installed host for this repository is now **DSH 0.3.0-rc.2**:
+> the machine-readable current baseline (design tokens, `data-*` literals,
+> SlotMap keys and the primitives export table) is
+> [`host-contract-baseline.json`](host-contract-baseline.json); the measured
+> delta and the selector migrations it forced are in
+> [`upstream-parity-audit.md`](upstream-parity-audit.md). In particular, CSS
+> Modules class names are now `<hash>_<local>` (not `_<local>_<hash>`), list
+> winners get a `[data-slot-item]` root, and `ReadBlock`/`DiffBlock` render
+> `data-read` / `data-diff` natively.
+
 本文是对运行中 Electron 应用打包后客户端代码的 DOM/CSS 勘察结果，目的是给主题插件找出**稳定**的选择器挂载点。所有结论都带 `文件:行号` 证据。
 
 - 提取物位置：`.repro/asar/`（`theme-client.js`、`layout-client.js`、`preload-app.cjs`）、`.repro/bundles/`（各 `dsh-client-ui-*` 包）、`.repro/css/`（从中还原出的 CSS Modules 明文）。
