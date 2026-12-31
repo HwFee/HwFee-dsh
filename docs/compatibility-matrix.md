@@ -2,10 +2,16 @@
 
 **日期：2026-12-31。** 基线是运行中的 Desktop 安装：`Runtime.getVersion` 与
 `resources/app.asar/dsh/package.json` 都是 **0.4.1-alpha.1**；profile `desktop` 的两个插件
-仍是 `link:` 安装（`dsh-cds-theme@0.1.11`、`dsh-system-fonts@0.1.3`）。
+仍是 `link:` 安装。基线测量时链接版本为 `0.1.11` / `0.1.3`；发布并 bump 后工作区版本为
+**0.1.12** / **0.1.4**（npm 与 GitHub Release 同版本）。
 
 **当前宿主补丁状态（16:16:23）：** 两套补丁均已 `PATCHED`；DSH 于 16:16:29 重启。
 备份为 `resources/app.asar.bak-1798704983914`。
+
+**2026-12-31 已发布：** `dsh-cds-theme@0.1.12`（[`cds-theme-v0.1.12`](https://github.com/HwFee/HwFee-dsh/releases/tag/cds-theme-v0.1.12)）与
+`dsh-system-fonts@0.1.4`（[`system-fonts-v0.1.4`](https://github.com/HwFee/HwFee-dsh/releases/tag/system-fonts-v0.1.4)）。
+npm 版本记录、tarball 直链与 Release 资产均已核对；完整哈希见
+[`../market/publish-record.md`](../market/publish-record.md)。
 
 本文件回答三件事：真实宿主上哪些契约还在、哪些用户路径已实测、哪些 workaround 可以退场或必须继续维护。
 证据索引在 [`verification-0.4.1-alpha.1.md`](verification-0.4.1-alpha.1.md)。
@@ -102,6 +108,10 @@ node tools/preflight.mjs
   `[data-slot-item]:has(button[aria-pressed]:not([role="switch"]))::before` 抑制；
   实机截图 05 / 06 验证。注意嵌套 `:has()` 是无效 CSS（会被整条丢弃），必须单层。
 - 首页官方 HOC、字体展开合并、真实宿主契约测试 8 条均已验证。
+- **发布完成（17:47–17:52）**：两包已 bump 并提交 `090ab52`；`0.1.12` / `0.1.4` 的 npm 版本记录与
+tarball 200，`cds-theme-v0.1.12` / `system-fonts-v0.1.4` Release 资产 SHA-256 与发布记录一致。
+- **安装矩阵与挂载验证（17:52）**：13 例中 12 通过、1 例预期 `git-subdir` 失败、0 意外失败；
+  挂载验证 `ALL 2 PLUGIN(S) MOUNT CORRECTLY`。报告见 [`../market/install-matrix.md`](../market/install-matrix.md)。
 
 **仍需完成：**
 
@@ -113,18 +123,16 @@ node tools/preflight.mjs
    展开卡片确认行号；旧卡片不算。关闭「组件细化」后宿主自己的 diff 卡片行号也应验证。
    边界：本轮数据补丁只覆盖 `edit`/`write`；`apply_patch` 的 `patchPresentationMeta` 仍压回三键、
    主题自绘视图也只注册了 `edit`/`write`，如需覆盖 `apply_patch` 是下一项独立补丁。
-4. **版本与发布**：两包版本号仍为 0.1.11 / 0.1.3，尚未 bump、未 npm publish、未建 Release。
-   本轮两包都有运行时改动（`cds-theme` hero/paste/补丁，`system-fonts` 分隔线修复），
-   发布时分别 bump 到 **0.1.12** / **0.1.4**。
-5. **`engines.dsh` 声明**：两包目前只声明了 `engines.node`，未声明 DSH 支持范围；当前等价于
+4. **`engines.dsh` 声明**：两包目前只声明了 `engines.node`，未声明 DSH 支持范围；当前等价于
    “任意宿主版本都尝试加载”。确定只支持 0.4.x 后应显式声明，并在契约测试里核对；保留旧宿主回退
    则应在 README 写明支持边界。
 
 ## 5. 交付清单：退出 DSH → apply → 重启 → 实机截图验证 → bump / publish
 
-> **进度（16:16–16:30）**：步骤 1（退出 + apply）与重启已完成，补丁状态 PATCHED；首页 serif、字体
-> 展开/折叠、分隔线修复已实机验证。**剩余从下面第 2) 步的新 diff/冷会话截图开始，然后到第 3) 步
-> bump / publish。** 下面的 apply 命令保留为流程/其他机器的复用说明；本机不要重复 apply。
+> **进度（16:16–17:52）**：步骤 1（退出 + apply）与重启已完成，补丁状态 PATCHED；首页 serif、字体
+> 展开/折叠、分隔线修复已实机验证；步骤 3 的 bump / publish / Release 也已完成（`0.1.12` / `0.1.4`）。
+> **剩余从下面第 2) 步的新 diff / 冷会话截图开始。** 下面的 apply 命令保留为流程/其他机器的复用说明；
+> 本机不要重复 apply。
 
 ### 1) 退出 DSH，应用宿主补丁
 

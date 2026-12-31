@@ -160,7 +160,7 @@ npm run test:host                    → 8 条真实宿主契约测试全过（�
 
 - **后续 16:30 补记：真实 `app.asar` 已 `apply`（两套 PATCHED），见 §9；新的 edit/write 卡片真实行号截图仍待补**，旧记录不会回填。
 - 冷会话粘贴的 UI E2E：Host 契约测试与 37 条粘贴单测通过，尚未在真实旧会话上做一次粘贴并截图。
-- `conversation.hero.frame` 迁移、发布（npm/Release）、版本号 bump 均未做。
+- `conversation.hero.frame` 迁移未做；发布（npm / Release）与版本 bump 已于 2026-12-31 17:47–17:52 完成（`0.1.12` / `0.1.4`），记录见 [`handoff.md`](handoff.md) 与 [`compatibility-matrix.md`](compatibility-matrix.md)。
 
 ## 9. 16:30 补记：实际 apply、写入记录与字体折叠粗线
 

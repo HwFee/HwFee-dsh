@@ -35,6 +35,23 @@ PR #8392 只新增了后三条并在两个 README 各加三行，未改动任何
 两条都逐句对过代码。**本次不新开 PR**：条目结构没变，只是描述措辞与版本推进，
 而市场规则要求 PR 不碰与自己无关的条目；等确有结构性变更时再用 `-Update` 一次性提交。
 
+### 2026-12-31 发布（cds-theme 0.1.12、system-fonts 0.1.4）
+
+| 包 | 版本 | npm | GitHub Release | 备注 |
+|---|---|---|---|---|
+| `dsh-cds-theme` | **0.1.12** | 已发布 | [`cds-theme-v0.1.12`](https://github.com/HwFee/HwFee-dsh/releases/tag/cds-theme-v0.1.12) | DSH 0.4.1-alpha.1 适配：官方 hero headline slot、冷会话粘贴改用 `sessionData.open` 只读打开、行号补丁重基于 `client-ui-primitives`、修复 Language 下分隔线叠加 |
+| `dsh-system-fonts` | **0.1.4** | 已发布 | [`system-fonts-v0.1.4`](https://github.com/HwFee/HwFee-dsh/releases/tag/system-fonts-v0.1.4) | DSH 0.4.1-alpha.1 适配：修复折叠字体行时宿主 `::before` 分隔线叠成粗灰带 |
+
+发布提交 `090ab52fb761510fa0fb55d9a4dd300a2c3fad02` 先提交并 push，再建两个 Release。npm 版本记录、tarball 直链 200、Release 资产 SHA-256 均已核对；完整 SHA-1 / SHA-256 / integrity 见 [publish-record.md](publish-record.md)。
+
+矩阵 13 例：**12 通过、1 例预期失败**（`git-subdir`）、0 个意外失败；挂载验证 **ALL 2 PLUGIN(S) MOUNT CORRECTLY**。未锁定安装仍会落后一版（`npm-name` 实测 cds-theme 落到 0.1.11、system-fonts 落到 0.1.3），所以安装说明继续一律钉版本。完整报告见 [install-matrix.md](install-matrix.md)。
+
+市场 dry-run：两包均已在目录中（`Nothing to submit — every local entry is already on the list`）；本次条目结构/描述没有需要提交的变化，未开新 PR。
+
+本次新增可复制更新提示词 [docs/update-prompt.md](https://github.com/HwFee/HwFee-dsh/blob/master/docs/update-prompt.md)（用户版 / 维护者版 / English prompt），根 README、两个插件 README 与 Release notes 都已链接。宿主补丁随 0.1.12 发布但不会自动生效；旧会话不补行号，`apply_patch` 暂未覆盖。
+
+本次发布前 `node market/check-release-assets.mjs` 两包 PASS（cds-theme 只内联两个 OFL 思源子集与 GeistMono；system-fonts 无字体负载），`npm test`、`npm run test:tools`、`node tools/audit.mjs`、`node tools/preflight.mjs`、`npm run verify` 全部通过。
+
 ### 2026-11-01 发布（cds-theme 0.1.11）
 
 | 包 | 版本 | npm | GitHub Release | 备注 |

@@ -10,20 +10,24 @@
 
 | 包 | 版本 | 渠道 |
 |---|---|---|
-| `dsh-cds-theme` | 0.1.11 | npm + `cds-theme-v0.1.11` Release |
-| `dsh-system-fonts` | 0.1.3 | npm + `system-fonts-v0.1.3` Release |
+| `dsh-cds-theme` | 0.1.12 | npm + [`cds-theme-v0.1.12`](https://github.com/HwFee/HwFee-dsh/releases/tag/cds-theme-v0.1.12) Release |
+| `dsh-system-fonts` | 0.1.4 | npm + [`system-fonts-v0.1.4`](https://github.com/HwFee/HwFee-dsh/releases/tag/system-fonts-v0.1.4) Release |
 
 完整哈希见 [`../market/publish-record.md`](../market/publish-record.md)。
 
-**工作区有未发布的 0.4.1-alpha.1 适配改动**（官方 hero slot、行号补丁迁移、冷会话粘贴修复、
-system-fonts 折叠态宿主分隔线修复、契约基线刷新）；两个包的版本号与 npm/Release 渠道仍是
-上表版本，尚未 bump 或 publish。
+**2026-12-31 已发布 0.4.1-alpha.1 适配**（官方 hero slot、行号补丁迁移、冷会话粘贴修复、
+system-fonts 折叠态宿主分隔线修复、Language 分隔线修复、契约基线刷新）。发布提交
+`090ab52`；npm 版本与 tarball 200 均已核对，两个 Release 资产哈希与发布记录一致。
+安装矩阵 13 例（12 通过、1 例预期 `git-subdir` 失败），挂载验证 `ALL 2 PLUGIN(S) MOUNT CORRECTLY`；
+证据见 [`../market/install-matrix.md`](../market/install-matrix.md)。可复制的更新提示词见
+[`update-prompt.md`](update-prompt.md)。
 
 ## 2. 渠道
 
 - **npm 官方源**与**GitHub Release 资产**是仅有的两个安装渠道。
 - 不锁版本的安装会落到上一版：安装一律钉版本，或用 `market/install-all.ps1`。
 - 安装步骤见 [`install-plugins.md`](install-plugins.md)。
+- 更新已有安装可复制 [`update-prompt.md`](update-prompt.md) 的提示词（不写死版本，先查 npm 最新正式版再钉住安装）。
 
 ## 3. 本机环境事实
 
@@ -67,8 +71,8 @@ node tools/patch-asar.mjs status         # 当前安装是否已打补丁
   **嵌套 `:has()` 是无效 CSS**。冷会话与真实新 diff 的 UI E2E 仍待补截图。
 - 2026-12-31 16:00 干净重启验证：首页 serif 标题走官方 HOC slot（截图 03）、字体设置行并入
   宿主组（截图 04）；真实宿主契约测试 8 条通过，`compatibility-matrix.md` 记录了全部状态。
-- 两个包的版本号仍为 0.1.11 / 0.1.3；本轮两包都有运行时改动，发布时分别建议 bump 到
-  0.1.12 / 0.1.4，再按 `compatibility-matrix.md` §5 完成实机截图 → bump → publish。
+- 发布状态：`dsh-cds-theme@0.1.12` / `dsh-system-fonts@0.1.4` 已于 2026-12-31 发布到 npm 与
+  GitHub Releases；发布记录、矩阵与市场状态见 [`../market/SUBMISSION.md`](../market/SUBMISSION.md)。
 - 可选后续：`conversation.hero.frame` 官方 HOC 层可以承载 ASCII 海洋的 canvas，替代现在向
   `[data-conversation-content]` 首子节点插 canvas 的 DOM 挂载；本轮未动，实机仍正常。
 - `dsh-cds-theme@0.1.9` 已在 npm 上标记 deprecated（`npm deprecate`），提示升级到 0.1.10。
