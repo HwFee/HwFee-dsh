@@ -455,6 +455,12 @@ const CUBE_HIDER = 'body [data-slot="settings.general.item"] > [data-slot-item] 
  * untested omission.
  */
 const FONT_HIDER = 'body [data-slot="settings.general.item"] > [data-slot-item] > *:has(button[aria-controls]:not([aria-haspopup]))'
+/**
+ * 0.4.1 host separators are ::before on the list-item wrapper. Hiding the row
+ * leaves that wrapper non-empty, so its separator must be suppressed too — or
+ * it stacks with the next row's separator under Language.
+ */
+const CUBE_SEPARATOR_SUPPRESSOR = 'body [data-slot="settings.general.item"] > [data-slot-item]:has(button[aria-pressed]:not([role="switch"]))::before'
 
 function hideSheet() {
   return buildCssFor(sanitize({}), { themeModeAvailable: true })
@@ -467,6 +473,7 @@ test('the hide rule is present by default and targets the row, never the outlet'
   const rules = sheetMap(hideSheet())
   assert.ok(rules.has(CUBE_HIDER), 'expected the cube-row hider')
   assert.equal(rules.get(CUBE_HIDER), 'display: none !important;')
+  assert.ok(rules.has(CUBE_SEPARATOR_SUPPRESSOR), 'expected the hidden-row separator suppressor')
   assert.equal(rules.has(FONT_HIDER), false,
     'the font-size group must NOT be hidden: it is not rebuilt, so hiding it would remove the control')
 
@@ -482,6 +489,12 @@ test('the hide rule is present by default and targets the row, never the outlet'
   // those as General hiders would ban an unrelated component refinement.
   for (const [selector, declarations] of rules) {
     if (!selector.includes(':has(') || !/\bdisplay\s*:\s*none\b/.test(declarations)) continue
+    if (selector === CUBE_SEPARATOR_SUPPRESSOR) {
+      // This rule suppresses the ::before separator on the hidden row's
+      // wrapper; it never hides the wrapper or outlet, so its shape is different.
+      assert.ok(selector.endsWith('::before'), 'separator suppressor must target ::before')
+      continue
+    }
     assert.ok(selector.includes('data-slot="settings.general.item"'),
       'a :has() rule must be scoped to the General slot: ' + selector)
     assert.ok(/> \[data-slot-item\] > \*:has\(/.test(selector),
@@ -496,7 +509,7 @@ test('without the theme service the hide rule disappears (the host row stays)', 
   const withoutService = buildCssFor(sanitize({}), { themeModeAvailable: false })
   const diff = diffSheets(withService, withoutService)
   assert.deepEqual(diff.added, [], 'nothing is added when the service is missing')
-  assert.deepEqual(diff.removed, [CUBE_HIDER], 'exactly the hide rule goes away')
+  assert.deepEqual(diff.removed, [CUBE_SEPARATOR_SUPPRESSOR, CUBE_HIDER].sort(), 'exactly the hide rule and its separator suppressor go away')
   assert.deepEqual(diff.changed, [], 'and every other rule is byte-identical')
   assert.ok(!withoutService.includes('data-slot="settings.general.item" > [data-slot-item] > *:has'),
     'no hide rule survives — hiding the host row without a replacement would strand the user')
@@ -508,6 +521,7 @@ test('the hide rule rides the master switch, not refine', function () {
   const noRefine = buildCssFor(sanitize({ refine: false }), { themeModeAvailable: true })
   const rules = sheetMap(noRefine)
   assert.ok(rules.has(CUBE_HIDER), 'the cube hider must survive refine=false')
+  assert.ok(rules.has(CUBE_SEPARATOR_SUPPRESSOR), 'the separator suppressor must survive refine=false')
   // But the master switch does remove them, with the rest of the sheet.
   assert.equal(buildCss(sanitize({ enabled: false }), buildGlow(sanitize({})), { light: '#d97757', dark: '#d97757' }, true), '',
     'enabled=false emits no stylesheet at all')
@@ -714,12 +728,14 @@ test('our own accent row and theme-mode row cannot match (different slot)', func
   // it here would make this guard reject an unrelated component refinement.
   const isHideRule = function (selector, declarations) {
     return selector.startsWith('body ') && selector.includes(':has(') &&
-      /\bdisplay\s*:\s*none\b/.test(declarations)
+      /\bdisplay\s*:\s*none\b/.test(declarations) && !selector.endsWith('::before')
   }
   const hideRules = [...sheetMap(hideSheet())].filter(function (entry) {
     return isHideRule(entry[0], entry[1])
   }).map(function (entry) { return entry[0] })
-  assert.equal(hideRules.length, 1, 'exactly one hide rule exists')
+  assert.equal(hideRules.length, 1, 'exactly one row-hide rule exists')
+  assert.equal(sheetMap(hideSheet()).has(CUBE_SEPARATOR_SUPPRESSOR), true,
+    'exactly one separator suppressor exists for the hidden row')
   for (const selector of hideRules) {
     assert.ok(selector.includes('data-slot="settings.general.item"'),
       'the hide rule must name the General slot: ' + selector)

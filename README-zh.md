@@ -57,13 +57,17 @@ pwsh market/install-all.ps1 -Profile desktop
 或逐条执行（版本写死）：
 
 ```bash
-dsh plugin --profile desktop add dsh-cds-theme@0.1.11 --registry=https://registry.npmjs.org
-dsh plugin --profile desktop add dsh-system-fonts@0.1.3 --registry=https://registry.npmjs.org
+dsh plugin --profile desktop add dsh-cds-theme@0.1.12 --registry=https://registry.npmjs.org
+dsh plugin --profile desktop add dsh-system-fonts@0.1.4 --registry=https://registry.npmjs.org
 ```
 
 也可以把同样的包名粘进 **设置 → 插件 → 添加插件**。
 
 **装完或卸载后要彻底退出并重开 DSH。** bundle 在应用启动时加载，刷新页面不够。
+
+### 更新插件
+
+已有插件时，把 [`docs/update-prompt.md`](docs/update-prompt.md) 里的「用户版」提示词粘贴给代理：它会先查询 npm 最新正式版、钉住版本安装、提醒彻底重启，并核对设置页与宿主补丁状态。手工更新就是重复上面的 `add <包名>@<目标版本>` 命令，再重启 DSH。
 
 ### 没有 npm 账号：GitHub Releases
 
@@ -94,7 +98,7 @@ dsh plugin --profile desktop add dsh-cds-theme@<version> --registry=https://regi
 
 不锁版本的 `dsh plugin add <name>` 可能落到上一版（pnpm 从本地状态解析 `latest`）；`market/install-all.ps1` 会先问 npm 再装 `name@version`。
 
-`dsh-cds-theme@0.1.9` 已在 npm 上标记 deprecated；请装 0.1.10 或更新。
+`dsh-cds-theme@0.1.9` 已在 npm 上标记 deprecated；请装 0.1.10 或更新（当前版本 0.1.12）。
 
 ## 字体与授权
 

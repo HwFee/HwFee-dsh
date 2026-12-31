@@ -1,6 +1,6 @@
 import { installPanelCss, removePanelCss } from './panel.js'
 import { LOCALE_NS, en, zh, makeT } from './locales.js'
-import { createGreetingMarker } from './hero.js'
+import { installGreetingSlot } from './hero-slot.js'
 import { createHeroComposerVisibility } from './hero-composer.js'
 import { createTableMarker } from './markdown.js'
 import { installAppearanceNavIcon } from './navicon-slot.js'
@@ -77,6 +77,7 @@ export function createLifecycle({ settings, bridge, styles, panel, React, primit
     const theme = themed === null && typeof ctx.get === 'function' ? ctx.get('theme') : themed
     const service = theme === undefined ? null : theme
     if (bindTheme) bindTheme(service)
+    const slots = ctx.slots
 
     // A hand-built test context may omit the store; the row then simply never
     // renders (its `available()` is false) and the host row stays visible.
@@ -141,15 +142,19 @@ export function createLifecycle({ settings, bridge, styles, panel, React, primit
       }, 'dsh-cds-theme: locale dictionaries')
     }
 
-    // The hero greeting serif: structurally mark the headline and let the
-    // stylesheet's [data-cds-greeting] rule paint it. The marker is idempotent
-    // and removes every mark on dispose (hero.js).
+    // The hero greeting serif: 0.4.1's official conversation.hero.headline HOC
+    // slot clones the host's headline span and adds our own attribute. The DOM
+    // structural marker in hero.js remains only as a feature-detected fallback
+    // for older hosts; the two use distinct attributes so fallback teardown can
+    // never strip the official layer's mark.
     ctx.effect(function () {
-      if (typeof document === 'undefined') return function () {}
-      const marker = createGreetingMarker(document)
-      marker.start()
-      return function () { marker.stop() }
-    }, 'dsh-cds-theme: hero greeting mark')
+      const controller = installGreetingSlot({
+        slots,
+        React,
+        document: typeof document === 'undefined' ? undefined : document,
+      })
+      return function () { controller.dispose() }
+    }, 'dsh-cds-theme: hero greeting slot')
 
     // Long plain-text pastes become .txt attachments through the host's own
     // file-intake path (paste.js explains the verified PASTE_COMMAND shape).
@@ -327,7 +332,6 @@ export function createLifecycle({ settings, bridge, styles, panel, React, primit
       }
     }, 'dsh-cds-theme: blank-session backdrop')
 
-    const slots = ctx.slots
     const uiReady = React && primitives && primitives.IconCheckOutlineRegular
     if (!uiReady || !slots || typeof slots.inject !== 'function') {
       console.warn('dsh-cds-theme: slots/react/primitives unavailable; theme rows not registered')

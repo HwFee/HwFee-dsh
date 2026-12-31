@@ -28,7 +28,8 @@
  *      `--dsw-elevation-*` tier (declared on `body, body *`, so an inline body
  *      style cannot reach it), the three-layer clay focus ring, the composer's
  *      three-state shadow, code blocks that follow the palette, and the serif
- *      hero greeting (`hero.js` marks the headline structurally). The chat
+ *      hero greeting (0.4.1's `conversation.hero.headline` HOC slot; `hero.js`
+ *      is the structural fallback for older hosts). The chat
  *      markdown body's table frame and quote rhythm live here too, painted on
  *      `data-cds-table` — a hook `markdown.js` writes on the table's scroll
  *      wrapper, whose own class is salted.
@@ -74,11 +75,12 @@
  * `[data-code-block-banner]`, `[data-menu-material]`, `[data-chat-flow]`, the
  * literal `.md-code-block` class, and the host's own `--dsl-code-block-*`
  * variables — never on a salted CSS-Modules class. Where no stable hook exists
- * (the sidebar root, the user bubble, the hero headline, the markdown table's
- * scroll wrapper) the theme goes through tokens, leaves the component alone, or
- * marks the element with its own attribute located from a stable anchor
- * (`data-cds-greeting` from the `data-slot` outlets, `data-cds-table` from
- * `[data-chat-flow]`). The new-session layout rides the host's published
+ * (the sidebar root, the user bubble, the markdown table's scroll wrapper) the
+ * theme goes through tokens, leaves the component alone, or marks the element
+ * with its own attribute located from a stable anchor (`data-cds-table` from
+ * `[data-chat-flow]`). The hero headline uses the official HOC slot on 0.4.1 and
+ * only falls back to the structural `data-cds-greeting` mark on older hosts.
+ * The new-session layout rides the host's published
  * `[data-content-phase]`, `[data-conversation-scroll]`, `[data-composer-seat]`
  * and `[data-input-scroll]` hooks and its own `--dsh-composer-text-max-height`.
  *
@@ -6916,6 +6918,17 @@ window.__ModuleLoader__.load({
         "/* ---- host light/dark row: replaced by the \u4E3B\u9898\u6A21\u5F0F row on our page --- */",
         'body [data-slot="settings.general.item"] > [data-slot-item] > *:has(button[aria-pressed]:not([role="switch"])) {',
         "  display: none !important;",
+        "}",
+        // 0.4.1 host GeneralSection draws each registration's separator as a
+        // ::before on its [data-slot-item] wrapper. Hiding only the row leaves the
+        // wrapper non-empty, so the hidden appearance row's separator and the next
+        // row's separator stack directly under Language and read as a thick line.
+        // Suppress the pseudo-element for the same wrapper. Keep this single-level
+        // :has(): nesting :has() inside :has() is invalid CSS and the rule is dropped,
+        // which is why the wrapper guard probes for the button as a descendant.
+        'body [data-slot="settings.general.item"] > [data-slot-item]:has(button[aria-pressed]:not([role="switch"]))::before {',
+        "  content: none !important;",
+        "  display: none !important;",
         "}"
       ].join("\n");
     }
@@ -6964,15 +6977,20 @@ window.__ModuleLoader__.load({
       return fontSheet();
     }
     function greetingRules() {
-      return [
-        "/* ---- hero greeting: the reference serif display -------------------- */",
-        "[data-cds-greeting] {",
+      const declaration = [
         "  font-family: var(--font-anthropic-serif) !important;",
         "  font-size: " + GREETING_DISPLAY.size + " !important;",
         "  line-height: " + GREETING_DISPLAY.lineHeight + " !important;",
         "  font-weight: " + GREETING_DISPLAY.weight + " !important;",
         "  font-variation-settings: " + GREETING_DISPLAY.variationSettings + ";",
         "}"
+      ];
+      return [
+        "/* ---- hero greeting: the reference serif display -------------------- */",
+        "[data-cds-greeting] {",
+        ...declaration,
+        "[data-cds-greeting-slot] {",
+        ...declaration
       ].join("\n");
     }
     function newSessionInputRules() {
@@ -8329,6 +8347,96 @@ window.__ModuleLoader__.load({
         sweep,
         get started() {
           return started;
+        }
+      };
+    }
+
+    // client/src/hero-slot.js
+    var GREETING_SLOT_KEY = "conversation.hero.headline";
+    var GREETING_SLOT_ATTR = "data-cds-greeting-slot";
+    function createGreetingLayer({ React: React2 }) {
+      if (!React2 || typeof React2.createElement !== "function") {
+        throw new TypeError("createGreetingLayer needs a React instance");
+      }
+      return function CdsGreetingLayer(props) {
+        const children = props === void 0 || props === null ? void 0 : props.children;
+        if (typeof React2.isValidElement === "function" && typeof React2.cloneElement === "function" && React2.isValidElement(children)) {
+          return React2.cloneElement(children, { [GREETING_SLOT_ATTR]: "" });
+        }
+        return React2.createElement("span", { [GREETING_SLOT_ATTR]: "" }, children);
+      };
+    }
+    function installGreetingSlot(deps) {
+      const options = deps || {};
+      const slots = options.slots;
+      const React2 = options.React;
+      const doc = options.document !== void 0 ? options.document : typeof document === "undefined" ? void 0 : document;
+      const warn = typeof options.warn === "function" ? options.warn : function() {
+      };
+      const createMarker = typeof options.createMarker === "function" ? options.createMarker : createGreetingMarker;
+      const fallbackDelayMs = typeof options.fallbackDelayMs === "number" ? options.fallbackDelayMs : 0;
+      let marker = null;
+      let registered = false;
+      let injectOff = null;
+      let disposed = false;
+      function stopFallback() {
+        if (marker === null) return;
+        const current2 = marker;
+        marker = null;
+        try {
+          current2.stop();
+        } catch (error) {
+          warn("hero fallback marker stop failed");
+        }
+      }
+      function startFallback() {
+        if (disposed || registered || marker !== null || doc === void 0 || doc === null) return;
+        try {
+          marker = createMarker(doc);
+          marker.start();
+        } catch (error) {
+          marker = null;
+          warn("hero fallback marker failed; greeting keeps host styling");
+        }
+      }
+      if (slots && typeof slots.inject === "function" && typeof slots.register === "function" && React2 && typeof React2.createElement === "function") {
+        try {
+          injectOff = slots.inject(GREETING_SLOT_KEY, function() {
+            try {
+              const off = slots.register({
+                name: GREETING_SLOT_KEY,
+                id: "cds-greeting",
+                // lowest order = outermost layer: our clone wraps the host's own
+                // account-greeting layer too, even when that layer replaces children.
+                order: -1
+              }, createGreetingLayer({ React: React2 }));
+              registered = true;
+              stopFallback();
+              return off;
+            } catch (error) {
+              warn("conversation.hero.headline registration failed; using the DOM fallback");
+              startFallback();
+              return function() {
+              };
+            }
+          });
+        } catch (error) {
+          warn("conversation.hero.headline injection failed; using the DOM fallback");
+          startFallback();
+        }
+      }
+      const timer = setTimeout(function() {
+        if (!registered) startFallback();
+      }, fallbackDelayMs);
+      return {
+        slotBacked: function() {
+          return registered;
+        },
+        dispose: function() {
+          disposed = true;
+          clearTimeout(timer);
+          if (typeof injectOff === "function") injectOff();
+          stopFallback();
         }
       };
     }
@@ -11889,6 +11997,7 @@ window.__ModuleLoader__.load({
         const theme = themed === null && typeof ctx.get === "function" ? ctx.get("theme") : themed;
         const service = theme === void 0 ? null : theme;
         if (bindTheme) bindTheme(service);
+        const slots = ctx.slots;
         const modes = themeMode2 === void 0 || themeMode2 === null ? { notify: function() {
         }, available: function() {
           return false;
@@ -11928,14 +12037,15 @@ window.__ModuleLoader__.load({
           }, "dsh-cds-theme: locale dictionaries");
         }
         ctx.effect(function() {
-          if (typeof document === "undefined") return function() {
-          };
-          const marker = createGreetingMarker(document);
-          marker.start();
+          const controller = installGreetingSlot({
+            slots,
+            React: React2,
+            document: typeof document === "undefined" ? void 0 : document
+          });
           return function() {
-            marker.stop();
+            controller.dispose();
           };
-        }, "dsh-cds-theme: hero greeting mark");
+        }, "dsh-cds-theme: hero greeting slot");
         ctx.effect(function() {
           if (typeof document === "undefined") return function() {
           };
@@ -12081,7 +12191,6 @@ window.__ModuleLoader__.load({
             ocean.stop();
           };
         }, "dsh-cds-theme: blank-session backdrop");
-        const slots = ctx.slots;
         const uiReady = React2 && primitives2 && primitives2.IconCheckOutlineRegular;
         if (!uiReady || !slots || typeof slots.inject !== "function") {
           console.warn("dsh-cds-theme: slots/react/primitives unavailable; theme rows not registered");

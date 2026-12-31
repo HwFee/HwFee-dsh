@@ -140,29 +140,29 @@ test('an anchor that occurs twice is rejected, with the count in the message', (
 })
 
 test('applying the same variant twice fails loudly instead of silently no-oping', () => {
-  const variant = variantFor('diff-start-attrs', 'web-frontend-diff-block', 'rc.5')
+  const variant = variantFor('diff-start-attrs', 'diff-block-rows', 'rc.5')
   const once = applyEdits(docFor(variant), variant)
   assert.throws(() => applyEdits(once, variant), /found 0/)
 })
 
 test('rc.2 and rc.5 are selected by their own evidence, never by a loose pattern', () => {
-  const rc2 = variantFor('diff-start-attrs', 'web-frontend-diff-block', 'rc.2')
-  const rc5 = variantFor('diff-start-attrs', 'web-frontend-diff-block', 'rc.5')
+  const rc2 = variantFor('diff-start-attrs', 'diff-block-rows', 'rc.2')
+  const rc5 = variantFor('diff-start-attrs', 'diff-block-rows', 'rc.5')
 
   const onlyRc2 = archiveOf({ [rc2.path]: docFor(rc2) })
-  const rc2Resolution = resolveTarget(onlyRc2, targetOf('diff-start-attrs', 'web-frontend-diff-block'))
+  const rc2Resolution = resolveTarget(onlyRc2, targetOf('diff-start-attrs', 'diff-block-rows'))
   assert.equal(rc2Resolution.error, undefined)
   assert.equal(rc2Resolution.chosen.variant.build, rc2.build)
 
   const onlyRc5 = archiveOf({ [rc5.path]: docFor(rc5) })
-  const rc5Resolution = resolveTarget(onlyRc5, targetOf('diff-start-attrs', 'web-frontend-diff-block'))
+  const rc5Resolution = resolveTarget(onlyRc5, targetOf('diff-start-attrs', 'diff-block-rows'))
   assert.equal(rc5Resolution.chosen.variant.build, rc5.build)
 
   const unknown = archiveOf({
     'dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/assets/index-UNKNOWN.js': docFor(rc5),
   })
   const unknownResolution = resolveTarget(
-    unknown, targetOf('diff-start-attrs', 'web-frontend-diff-block'),
+    unknown, targetOf('diff-start-attrs', 'diff-block-rows'),
   )
   assert.match(unknownResolution.error ?? '', /archive member not found/)
   assert.equal(
@@ -173,10 +173,10 @@ test('rc.2 and rc.5 are selected by their own evidence, never by a loose pattern
 })
 
 test('both known builds present is ambiguous, not a coin flip', () => {
-  const rc2 = variantFor('diff-start-attrs', 'web-frontend-diff-block', 'rc.2')
-  const rc5 = variantFor('diff-start-attrs', 'web-frontend-diff-block', 'rc.5')
+  const rc2 = variantFor('diff-start-attrs', 'diff-block-rows', 'rc.2')
+  const rc5 = variantFor('diff-start-attrs', 'diff-block-rows', 'rc.5')
   const both = archiveOf({ [rc2.path]: docFor(rc2), [rc5.path]: docFor(rc5) })
-  const resolution = resolveTarget(both, targetOf('diff-start-attrs', 'web-frontend-diff-block'))
+  const resolution = resolveTarget(both, targetOf('diff-start-attrs', 'diff-block-rows'))
   assert.match(resolution.error ?? '', /ambiguous build/)
 })
 
@@ -233,29 +233,28 @@ test('selectPatches refuses an unknown id and keeps the declared order', () => {
   assert.throws(() => selectPatches(['nope']), /unknown patch id\(s\): nope/)
 })
 
-test('the installed archive resolves the registered build', { skip: !existsSync(DEFAULT_ASAR) }, () => {
+test('the installed archive resolves the registered 0.4.1 build', { skip: !existsSync(DEFAULT_ASAR) }, () => {
   const archive = readArchive(DEFAULT_ASAR)
 
-  // 0.3.0-rc.2: the tool-fs and ui-tool sources this patch edits are textually
-  // unchanged from the registered builds, so the hunk-line carrier still
-  // resolves. (The diff-start carrier below moved out of dsh-web-frontend into
-  // dsh-client-ui-primitives, so it is honestly reported as not applicable
-  // rather than guessed.)
+  // 0.4.1-alpha.1 keeps the tool-fs and ui-tool diff plumbing byte-identical to
+  // the registered builds, while moving the readable DiffBlock row builder into
+  // dsh-client-ui-primitives. Both data and rendering layers must resolve before
+  // the archive is ever rewritten.
   const hunkLines = PATCHES.find((patch) => patch.id === 'hunk-lines')
-  const hostRow = hunkLines.targets.find((target) => target.id === 'host-meta')
-  const hostResolution = resolveTarget(archive, hostRow)
-  assert.equal(hostResolution.error, undefined, 'the installed tool-fs build must be recognised')
-  assert.ok(hostResolution.chosen, 'an unchanged anchor resolves without guessing')
+  for (const targetId of ['host-meta', 'client-narrow-diffs']) {
+    const row = hunkLines.targets.find((target) => target.id === targetId)
+    const resolution = resolveTarget(archive, row)
+    assert.equal(resolution.error, undefined, `the installed ${targetId} build must be recognised`)
+    assert.ok(resolution.chosen?.variant.build.includes('0.4.1-alpha.1'),
+      `${targetId} must resolve to the registered 0.4.1-alpha.1 variant`)
+  }
 
-  const diffRow = PATCHES
-    .find((patch) => patch.id === 'diff-start-attrs')
-    .targets.find((target) => target.id === 'web-frontend-diff-block')
+  const diffPatch = PATCHES.find((patch) => patch.id === 'diff-start-attrs')
+  const diffRow = diffPatch.targets.find((target) => target.id === 'diff-block-rows')
   const resolution = resolveTarget(archive, diffRow)
-  // 0.3.0-rc.2 moved the DiffBlock into the primitives package; the old
-  // web-frontend asset no longer carries the row builder. We must refuse to
-  // rewrite an unknown build (a wrong line number is worse than none), so the
-  // only acceptable outcome here is the explicit "not applicable" error.
-  assert.match(resolution.error ?? '', /archive member not found for any supported build/,
-    'an unknown host build must be skipped, never matched by a loose pattern')
-  assert.equal(resolution.chosen, undefined)
+  assert.equal(resolution.error, undefined, 'the installed DiffBlock row builder must be recognised')
+  assert.ok(resolution.chosen?.variant.build.includes('0.4.1-alpha.1'),
+    'the new primitives variant must be selected by its exact anchors')
+  assert.ok(['unpatched', 'patched'].includes(patchState(archive, diffPatch).state),
+    'the installed 0.4.1 archive must be readable: patched or still patchable, never unavailable/partial')
 })

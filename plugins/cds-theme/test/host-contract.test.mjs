@@ -1,5 +1,5 @@
 /**
- * Contract baseline: what the installed host (DSH 0.3.0-rc.2) really exposes.
+ * Contract baseline: what the installed host (DSH 0.4.1-alpha.1) really exposes.
  *
  * `docs/host-contract-baseline.json` is generated from the installed app.asar
  * by `tools/host-contract.mjs --write`; these tests keep the plugin honest about
@@ -26,8 +26,8 @@ function selectorDataTokens(text) {
   return [...new Set([...clean.matchAll(/\[(data-[a-z0-9-]+)(?=[=\]~^$*])/g)].map((m) => m[1]))].sort()
 }
 
-test('host contract baseline is the measured DSH 0.3.0-rc.2 surface', () => {
-  assert.equal(baseline.generatedFrom.version, '0.3.0-rc.2')
+test('host contract baseline is the measured DSH 0.4.1-alpha.1 surface', () => {
+  assert.equal(baseline.generatedFrom.version, '0.4.1-alpha.1')
   assert.ok(baseline.designTokens.includes('--dsw-alias-label-primary'))
   assert.ok(baseline.designTokens.includes('--dsw-font-xxxs-11'))
   assert.ok(baseline.slots.includes('settings.general.item'))
@@ -57,14 +57,21 @@ test('every data-* selector token is a host-published literal or plugin-owned', 
   assert.deepEqual(missing, [], 'selector data hook not in the host contract baseline: ' + missing.join(', '))
 })
 
-test('new 0.3.0-rc.2 hooks the theme relies on are real', () => {
+test('new 0.4.1-alpha.1 hooks the theme relies on are real', () => {
   for (const name of ['data-read', 'data-diff', 'data-terminal', 'data-search', 'data-slot-item']) {
     assert.ok(baseline.dataAttributes.includes(name), name + ' must be in the host baseline')
   }
 })
 
+test('the hero headline uses the official HOC slot and keeps a distinct fallback mark', () => {
+  assert.ok(baseline.slots.includes('conversation.hero.headline'), 'slot must exist in the host baseline')
+  assert.match(code, /installGreetingSlot\(/, 'lifecycle installs the official slot adapter')
+  assert.match(code, /slots\.inject\(GREETING_SLOT_KEY/, 'the adapter probes the headline slot')
+  assert.match(code, /GREETING_SLOT_ATTR = 'data-cds-greeting-slot'/, 'official and fallback marks must be distinct')
+})
+
 test('the retired variant-hook polyfill is gone, not merely unused', () => {
-  // 0.3.0-rc.2 renders data-read and data-diff on the primitive cards itself.
+  // 0.4.1-alpha.1 renders data-read and data-diff on the primitive cards itself.
   // The old DOM stamping module must not survive as a shadow implementation.
   assert.ok(!code.includes('installVariantHooks'), 'the old DOM stamp must be deleted')
   assert.ok(!code.includes('data-cds-variant'), 'no replacement stamp was introduced')

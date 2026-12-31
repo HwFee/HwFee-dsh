@@ -5,13 +5,13 @@ These are the changes this repository needs **inside the installed DeepSeek Harn
 | File | Member | Purpose | Fragility |
 |---|---|---|---|
 | [`dsh-tool-fs-hunk-lines.patch`](dsh-tool-fs-hunk-lines.patch) | `@deepseek-ai/dsh-tool-fs/lib/index.js` + `@deepseek-ai/dsh-client-ui-tool/lib/client.js` | Carry each hunk's `oldStart`/`newStart` into persisted `meta.diffs`, so the edit card can print real file lines instead of counting from 1 | low: readable, tab-indented, unminified |
-| [`dsh-web-frontend-diff-start.patch`](dsh-web-frontend-diff-start.patch) | `@deepseek-ai/dsh-web-frontend/dist/assets/index-*.js` | Publish that start line onto the DOM, for the host's own diff card | high: minified Vite bundle, anchors are build output |
+| [`dsh-diff-start-attrs.patch`](dsh-diff-start-attrs.patch) | `@deepseek-ai/dsh-client-ui-primitives/lib/client.js` (0.4.1-alpha.1); earlier builds used `dsh-web-frontend/dist/assets/index-*.js` | Publish that start line onto the DOM, for the host's own diff card | high: exact anchors in build output; unknown builds are skipped |
 
 ## One file, several builds
 
-The readable tool-fs anchors are byte-identical on `0.2.1-rc.2` and `0.2.1-rc.5`, so one diff covers both.
+The readable tool-fs and ui-tool anchors are byte-identical on `0.2.1-rc.2`, `0.2.1-rc.5`, `0.2.2-rc.5` and `0.4.1-alpha.1`, so one diff covers all four. The 0.4.1 build is recognised explicitly by the registered variant, not by guessing from a version range.
 
-The minified web-frontend bundle is not like that: rc.5 renamed the asset (`index-CN7NIWNw.js` → `index-BXV-oxvX.js`) **and** every minified helper (`X_`→`Q_`, `gF`→`xF`, `yF`→`bF`, `de`→`he`, `Nn`→`Pn`). The `.patch` file therefore records the rc.2 text only; both builds live in `tools/patch-asar.mjs` as exact, reviewed variants, and selection is by exact path then exact anchor evidence. An unregistered build is reported as unavailable and never rewritten by a loose pattern — a wrong line number is worse than a skipped patch.
+The DiffBlock row builder has moved twice. Up to 0.2.2-rc.5 it lived inside `dsh-web-frontend/dist/assets/index-*.js`, with rc.5 renaming both the asset (`index-CN7NIWNw.js` → `index-BXV-oxvX.js`) and every minified helper (`X_`→`Q_`, `gF`→`xF`, `yF`→`bF`, `de`→`he`, `Nn`→`Pn`). In 0.4.1-alpha.1 it is exported by `@deepseek-ai/dsh-client-ui-primitives/lib/client.js` and is no longer in the web-frontend asset. All variants live in `tools/patch-asar.mjs`; selection is by exact path plus exact anchor evidence. An unregistered build is reported as unavailable and never rewritten by a loose pattern — a wrong line number is worse than a skipped patch. The `.patch` file records the current 0.4.1-alpha.1 primitives text for review.
 
 ## Usage
 

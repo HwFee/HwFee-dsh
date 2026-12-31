@@ -14,13 +14,15 @@
 
 ## 安装与卸载
 
-在命令行运行，或在 DSH 的 **设置 → 插件 → 添加插件** 里直接输入 `dsh-cds-theme@0.1.10`：
+在命令行运行，或在 DSH 的 **设置 → 插件 → 添加插件** 里直接输入 `dsh-cds-theme@0.1.12`：
 
 ```bash
-dsh plugin --profile desktop add dsh-cds-theme@0.1.10 --registry=https://registry.npmjs.org
+dsh plugin --profile desktop add dsh-cds-theme@0.1.12 --registry=https://registry.npmjs.org
 ```
 
 **装完或卸完后必须彻底退出并重开 DSH。**
+
+升级可复制 [`../../docs/update-prompt.md`](../../docs/update-prompt.md) 里的提示词；0.4.1-alpha.1 适配与宿主补丁说明见 [`../../docs/compatibility-matrix.md`](../../docs/compatibility-matrix.md)。
 
 卸载：
 
@@ -39,7 +41,7 @@ dsh plugin --profile desktop remove dsh-cds-theme
 | **内嵌字体** | 构建时内联 `data:font/woff2` | **只内联 2 个做过 `avar` 轴偏移校准的思源黑体/宋体子集**（SIL OFL，本项目自制子集），无网络请求，任意 origin 下直接加载。**6 个 Anthropic 字面（Sans/Serif/Mono × Roman/Italic）没有再分发授权，包里零字节**：它们只声明成 `local("Anthropic Sans" / "Anthropic Serif" / "Anthropic Mono")`，本机装了才生效，没装就回落到系统字体。构建与产物测试都会拦住受限字面重新混入，详见 [`market/PUBLISHING.md`](../../market/PUBLISHING.md) |
 | **正文、代码与数学字体** | 正文字体只设在会话容器，后代按组件自己的字体声明继承 | 代码块的语法高亮片段、代码内链接、行内代码和工具代码保持等宽字体；行内和独立公式保留 KaTeX 的数学、运算符与尺寸字体，避免字形错位。关闭组件精修时同样保留各自字体 |
 | **海拔阴影** | 插件样式表 `!important` | 双层弥散阴影（一层贴边、一层大半径散开），覆盖 `--dsw-elevation-panel/prominent/soft` |
-| **组件与正文细节** | 结构定位 + 自有属性 + 样式表 | 首页问候语改衬线 Display（38px / wght 330）；聊天表格闭合 `.5px` 发丝外框 + 浅底表头 + 等宽数字；代码块浅色下是白底、深色下 `#1a1a19` 暖黑；思考提示改柔和呼吸微光；消息操作栏悬停显现；滚动渐隐遮罩 |
+| **组件与正文细节** | 官方 slot / 结构定位 + 自有属性 + 样式表 | 首页问候语改衬线 Display（38px / wght 330，0.4.1 起走 `conversation.hero.headline` 官方 HOC slot，旧宿主回退结构标记）；聊天表格闭合 `.5px` 发丝外框 + 浅底表头 + 等宽数字；代码块浅色下是白底、深色下 `#1a1a19` 暖黑；思考提示改柔和呼吸微光；消息操作栏悬停显现；滚动渐隐遮罩 |
 | **代码块默认换行** | `white-space: pre-wrap` + 隐藏 `aria-pressed` 按钮 | 所有代码块（含工具卡片里的 diff / 文件行）**默认自动换行**，并**移除**宿主右上角的「自动换行」开关——主题不再提供「不换行」这个状态。diff/read 的每一行是独立的行元素而不是 `<pre>`，所以单独有一条 `[data-code-wrap] [class*="_line_"]` 规则，并把 diff 的 `max-content` 网格列钉成 `minmax(0, 1fr)`，否则行内文字会溢出卡片被裁掉 |
 | **工具调用卡片** | `[data-slot="tool.call.toolview"]` + `[class*="_ioCard"]` | 统一成参考实现的「一张卡」：展开体缩进到行下方，`输入`/`输出` 标签与分隔线去掉；请求变成带 `.5px` 发丝描边、12px 圆角、代码底色的代码块，响应变成无框流淌的次要色文本（高 220/280px 后内部滚动）。diff / read / terminal 等自有卡片同样套上这张卡（发丝框 + 12px 圆角 + 代码底），语言标签收进悬停显示的复制按钮。行尾的 **`+N−N` 变更数连成一组**排在标题之后，与 diff 行号共用代码字体 token（默认 Mono，跟随代码字体设置）：红绿两段背景之间无缝，只有整组外侧圆角。背景与 diff 行共用 `--cds-bg-git-added` / `--cds-bg-git-removed`，**文字仍为绿 / 红**；组件精修关闭时，背景回落到宿主对应的文件 diff token。`refine` 关闭、宿主自己的卡片回来时同样生效 |
 | **编辑 / 写入卡片（主题自绘 diff）** | `tool.call.toolview`，键 `edit` / `write`，`priority: -1` | 行和卡都由主题渲染：行号列（新增/上下文行印新文件行号，删除行回退旧文件行号）、`+`/`-`/空格字形、按语言分词的语法着色（`--shiki-token-*`）、以及**词级高亮**——配对的两行只把真正变化的 token 洗亮，看见的是「哪个词变了」而不是两行相像的文本。失败调用只渲染错误文本，行标题写成「编辑失败 <文件名>」；超长 hunk 收成 16 行 + 本地化展开器。真实行号来自宿主持久化的 `oldStart` / `newStart`（见下方说明）；缺失或只提供了非空一侧的起点时，行号列显示 `—` 并明确提示「文件行号不可用」，不把片段内的计数冒充文件行号 |
@@ -109,7 +111,7 @@ Anthropic 的三个官方可变字体里**一个汉字都没有**（625 个码�
 
 ### 4. 不碰混淆类名（Salted CSS Modules）
 
-宿主每次构建都会变 `.RlGAzG_card`、`._tableScroll_1ypvv_192` 这类哈希类名。本插件全部走宿主公开的 `data-*` 钩子（如 `[data-composer-card]`、`[data-chat-flow]`、`[data-shimmer-decoration]`）；像首屏问候语和 Markdown 表格滚动容器这种没有现成钩子的元素，通过 DOM 结构签名定位后打上插件自有的 `data-cds-greeting` / `data-cds-table` 属性，绝不硬猜哈希名。
+宿主每次构建都会变 `.RlGAzG_card`、`._tableScroll_1ypvv_192` 这类哈希类名。本插件全部走宿主公开的 `data-*` 钩子（如 `[data-composer-card]`、`[data-chat-flow]`、`[data-shimmer-decoration]`）；首屏问候语用 0.4.1 官方 `conversation.hero.headline` HOC slot 直接克隆宿主标题 span，只有旧宿主才回退到 DOM 结构签名（`data-cds-greeting`）；Markdown 表格滚动容器还没有现成钩子，仍通过结构签名打上插件自有的 `data-cds-table` 属性。两种情况都绝不硬猜哈希名。
 
 ### 5. 为什么 diff 卡片要自己渲染
 

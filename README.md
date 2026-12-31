@@ -57,13 +57,17 @@ Agent runbook (install, layer check, mount verification, failure actions): [`doc
 Or from a terminal, one command per plugin:
 
 ```bash
-dsh plugin --profile desktop add dsh-cds-theme@0.1.11 --registry=https://registry.npmjs.org
-dsh plugin --profile desktop add dsh-system-fonts@0.1.3 --registry=https://registry.npmjs.org
+dsh plugin --profile desktop add dsh-cds-theme@0.1.12 --registry=https://registry.npmjs.org
+dsh plugin --profile desktop add dsh-system-fonts@0.1.4 --registry=https://registry.npmjs.org
 ```
 
 Or paste the same package name into **Settings → Plugins → Add Plugin**.
 
 **Quit and restart DSH after adding or removing a plugin.** Bundles load when the app starts; a page refresh is not enough. Remove with the same command and `remove`.
+
+### Updating plugins
+
+When plugins are already installed, paste the prompt from [`docs/update-prompt.md`](docs/update-prompt.md) into your agent: it checks the latest stable versions on npm, installs them pinned, asks you to fully restart DSH, and verifies the settings pages and host-patch state. Manual updates repeat the pinned `add <package>@<version>` commands above and then restart DSH.
 
 ### Without an npm account: GitHub Releases
 
@@ -96,7 +100,7 @@ dsh plugin --profile desktop add dsh-cds-theme@<version> --registry=https://regi
 
 An unpinned `dsh plugin add <name>` can land on the previous version: pnpm resolves `latest` from local state. `market/install-all.ps1` avoids that by asking npm for the version and installing `name@version`.
 
-`dsh-cds-theme@0.1.9` is marked deprecated on npm: it breaks code and math fonts. Install 0.1.10 or newer.
+`dsh-cds-theme@0.1.9` is marked deprecated on npm: it breaks code and math fonts. Install 0.1.10 or newer (current: 0.1.12).
 
 ## Fonts and licensing
 

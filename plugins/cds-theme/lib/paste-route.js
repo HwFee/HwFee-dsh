@@ -19,9 +19,9 @@
  * `plugins/system-fonts/lib/font-route.js` and `plugins/usage-stats`.
  *
  * THE WORKSPACE. The Client sends only a Session id; the Host resolves the
- * absolute workspace itself (`sessions` for a live Session,
- * `sessionController.inspect` for a persisted one) and writes under
- * `<cwd>/.dsh-paste/`. A browser-supplied path never reaches `fs`.
+ * absolute workspace itself (`sessions` for a live Session, a read-only
+ * `sessionData.open` for a persisted one) and writes under `<cwd>/.dsh-paste/`.
+ * A browser-supplied path never reaches `fs`.
  */
 
 import { PASTE_DIR, MAX_PASTE_BYTES, writePasteFile, formatPasteMention } from './paste-store.js'
@@ -172,7 +172,13 @@ export function readJsonBody(request, limit = MAX_BODY_BYTES) {
 /**
  * Resolve one Session's absolute workspace without activating an Agent.
  *
- * @param ctx - host context carrying `sessions` and/or `sessionController`.
+ * 0.4.1-alpha.1 removed SessionController.inspect, which earlier versions used
+ * for persisted Sessions. The supported replacement is a read-only
+ * `sessionData.open(id, { mode: 'read' })` snapshot: it reads the stored header
+ * without resuming a Session or taking a writer. The old inspect path stays as
+ * a feature-detected fallback for pre-0.4.1 hosts.
+ *
+ * @param ctx - host context carrying `sessions`, `sessionData` and/or `sessionController`.
  * @param sessionId - durable Session identity from the Client.
  * @returns the absolute cwd, or null when the Session is unknown/workspaceless.
  */
@@ -183,6 +189,18 @@ export async function sessionWorkspace(ctx, sessionId) {
     : undefined
   const live = attached === undefined || attached === null ? undefined : attached.header
   if (live !== undefined && live !== null && typeof live.cwd === 'string') return live.cwd
+
+  const dataService = typeof ctx.get === 'function' ? ctx.get('sessionData') : ctx.sessionData
+  if (dataService !== undefined && dataService !== null && typeof dataService.open === 'function') {
+    try {
+      const data = await dataService.open(sessionId, { mode: 'read' })
+      const header = data === undefined || data === null ? undefined : data.header
+      if (header !== undefined && header !== null && typeof header.cwd === 'string') return header.cwd
+    } catch (error) {
+      // Unknown, unavailable or corrupt persisted Session: the client falls back
+      // to a plain text paste. Never let this lookup throw out of the route.
+    }
+  }
 
   const controller = typeof ctx.get === 'function' ? ctx.get('sessionController') : ctx.sessionController
   if (controller !== undefined && controller !== null && typeof controller.inspect === 'function') {

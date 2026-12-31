@@ -24,7 +24,7 @@ const target = join(root, 'plugins', 'cds-theme', 'host-patch')
 const FILES = [
   ['tools/patch-asar.mjs', 'patch-asar.mjs'],
   ['patches/dsh-tool-fs-hunk-lines.patch', 'patches/dsh-tool-fs-hunk-lines.patch'],
-  ['patches/dsh-web-frontend-diff-start.patch', 'patches/dsh-web-frontend-diff-start.patch'],
+  ['patches/dsh-diff-start-attrs.patch', 'patches/dsh-diff-start-attrs.patch'],
 ]
 
 /** The packaged applier must not point at repository-only paths when it prints them. */

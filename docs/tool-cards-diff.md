@@ -1344,7 +1344,7 @@ diffs.push({ path, oldText, newText })   // oldStart / newStart 在这里丢失
 | # | 补丁文件 | 目标 member | 作用 | 脆弱度 |
 | --- | --- | --- | --- | --- |
 | 1 | `patches/dsh-tool-fs-hunk-lines.patch` | `dsh-tool-fs/lib/index.js`、`dsh-client-ui-tool/lib/client.js` | 把 `oldStart`/`newStart` 带进 `meta.diffs` | 低（未压缩 `lib/`） |
-| 2 | `patches/dsh-web-frontend-diff-start.patch` | `dsh-web-frontend/dist/assets/index-CN7NIWNw.js` | 把行号写到 hunk 首行的 DOM 属性上 | **高（压缩产物）** |
+| 2 | `patches/dsh-diff-start-attrs.patch` | 0.4.1-alpha.1: `dsh-client-ui-primitives/lib/client.js`；旧版：`dsh-web-frontend/dist/assets/index-*.js` | 把行号写到 hunk 首行的 DOM 属性上 | **高（构建产物锚点）** |
 
 **补丁 1（数据）** 在上述四处同时放开：
 
@@ -1353,13 +1353,15 @@ diffs.push({ path, oldText, newText })   // oldStart / newStart 在这里丢失
 - `isFileDiff()` 与 `narrowDiffs()` 把两个字段当**可选数字**：缺省合法（老会话、未落定的调用照样能回放），
   出现则必须是 `Number.isInteger(n) && n >= 0`，否则按原有的「malformed」路径拒绝。
 
-**补丁 2（渲染）** 只改 `DiffBlock` 的行构建，两处：
+**补丁 2（渲染）** 只改 `DiffBlock` 的行构建，两处（下面先列 0.2.x 的旧名字；0.4.1 的对应关系见小节末尾）：
 
 - `gF(diffs)` 给每个 hunk 的**第一行**挂上 `start = {newStart, oldStart}`；
   算式是 `i.newStart + s.newStart - 1`——`X_(i)` 会把 hunk 自己的文本再 diff 一遍，
   那段文本已经是文件的切片，所以 jsdiff 从 1 重新编号，必须加上 hunk 在文件中的起点。
   数字**全部来自补丁 1**，不重新从文件算。
 - 行渲染（`F.map` / `D.map` 两个切片）把 `start` 写成 `data-diff-new-start` / `data-diff-old-start`。
+
+**0.4.1-alpha.1 的迁移（2026-12-31 实测）**：`DiffBlock` 已不在 `dsh-web-frontend/dist/assets/index-*.js` 里，而是由 `@deepseek-ai/dsh-client-ui-primitives/lib/client.js` 导出；对应函数名是 `buildRows(diffs)`，两个渲染切片是 `head.map` / `tail.map`。数据层的 `dsh-tool-fs` / `dsh-client-ui-tool` 文本在 0.4.1 上未变，原补丁直接命中；渲染层按相同语义重新登记精确锚点（并防御 fallback 局部 hunk 缺 `newStart` 的情况，不写 `NaN`）。`node tools/patch-asar.mjs apply --dry-run` 已验证三层编辑全部命中并通过整包校验。
 
 **为什么用属性而不是行字段（通道 a 不可行）**：行对象只有 `{kind, text}`，渲染处只 spread
 `{className, children}`，下游没有任何 `start`/`lineNumber` 字段可挂。属性是唯一出口。
@@ -1410,7 +1412,7 @@ node .work/verify-frontend-dom.mjs     # 补丁 2：属性是否真的写进 DOM
 node .work/verify-frontend-syntax.mjs  # 补丁 2：整个 940 KB 产物仍能解析、行数不变
 ```
 
-**升级应用之后**：先跑 `status`。补丁 2 变成 `SKIPPED` 是预期行为，需要按新的压缩产物重新取出锚点；
-在此之前主题会一直用 1..n 计数，不会显示错的行号。
+**升级应用之后**：先跑 `status`。补丁 2 变成 `SKIPPED` 是预期行为，需要按新的构建产物重新取出锚点；
+在此之前主题会一直用 1..n 计数，不会显示错的行号。0.4.1-alpha.1 的锚点已重新登记；`status` 仍报告 `unpatched` 是因为当前 DSH 仍在运行、尚未 `apply`。
 
 

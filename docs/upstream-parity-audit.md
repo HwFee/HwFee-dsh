@@ -7,6 +7,15 @@ below come from `docs/host-contract-baseline.json`, which
 from the running installation (`%LOCALAPPDATA%\Programs\DeepSeek Harness\resources\app.asar`,
 `dsh/package.json` → `0.3.0-rc.2`). Re-run the script after every DSH update.
 
+> **2026-12-31 增量（DSH 0.4.1-alpha.1）。** 新基线已写入 `host-contract-baseline.json`：
+> primitives 值导出 123 / runtime 374、设计令牌 482、`data-*` 字面量 690、Slot 151。
+> 本次相关变化：`conversation.hero.headline` 新增为官方 HOC slot，主题已采用（旧 DOM 标记降为回退）；
+> diff 起始行仍无官方 API，`FileDiff` 仅三键，行号数据补丁保留、渲染层补丁迁到
+> `dsh-client-ui-primitives/lib/client.js`；字体三角色、无字体目录/枚举、字体组内部无 slot，
+> system-fonts 的桥接与 DOM 合并保留；`SessionController.inspect` 被移除，长文本粘贴改读
+> `sessionData.open(id, { mode: 'read' })`。`conversation.hero.frame` 可承载背板但仍待迁移。
+> 详细证据、测试与遗留项见 [`verification-0.4.1-alpha.1.md`](verification-0.4.1-alpha.1.md)。
+
 | Surface | Measured count | Where the extractor reads it |
 |---|---:|---|
 | DSH version | `0.3.0-rc.2` | `dsh/package.json` |

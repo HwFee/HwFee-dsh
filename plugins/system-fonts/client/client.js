@@ -932,6 +932,14 @@ window.__ModuleLoader__.load({
     var PANEL_CSS = [
       ".dsf-row { display: flex; align-items: center; gap: 8px; padding: 16px 0;",
       "  border-bottom: .5px solid var(--dsw-alias-border-l2); }",
+      // The host (0.4.1) draws each registration's separator as a ::before on its
+      // [data-slot-item] wrapper. Collapsed rows are only display:none, so their
+      // wrappers remain non-empty and the host would draw one separator per hidden
+      // row — eight 0.5px lines stacked into a thick gray band under the font group.
+      // Suppress the separator for any wrapper whose row is collapsed-hidden;
+      // expanded rows are moved into the region, leaving the wrapper empty, so this
+      // rule is inactive there.
+      '[data-slot="settings.general.item"] > [data-slot-item]:has(> [data-dsf-collapsed])::before { content: none !important; display: none !important; }',
       ".dsf-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-right: 48px; }",
       ".dsf-title { color: var(--dsw-alias-label-primary); font-size: 14px; font-weight: 400; line-height: 22px; }",
       ".dsf-desc { color: var(--dsw-alias-label-tertiary); font-size: 12px; font-weight: 400; line-height: 18px; }",

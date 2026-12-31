@@ -8,10 +8,13 @@
 
 宿主的文件工具在生成 diff 时**丢掉了每个 hunk 的起始行号**：它只把文本交给渲染层，行号信息在这里消失。因此不打补丁时，卡片的行号列只能显示「本 hunk 内第 1、2、3 行」——主题不会拿它冒充文件行号，会显示 `—` 与「文件行号不可用」。
 
-补丁做两件事：
+补丁做三层事情（前两件事由同一个数据层补丁完成，第三件是渲染层补丁）：
 
 1. 在宿主写 `meta.diffs` 时保留 `oldStart` / `newStart`；
-2. 在浏览器侧重建 hunk 时不要把这两个字段再删一次。
+2. 在浏览器侧重建 hunk 时不要把这两个字段再删一次；
+3. 让宿主自己的 `DiffBlock` 把起点写到每个片段首行的 `data-diff-new-start` / `data-diff-old-start` 上。
+
+主题自绘的 `edit` / `write` 卡片直接读 `meta.diffs` 里的起点，因此**只装数据层**（`--patch hunk-lines`）就能让主题卡片显示真实行号；第三层只服务于关闭组件精修时宿主自己的 diff 卡片。
 
 ## 使用
 
@@ -37,7 +40,7 @@ node node_modules/dsh-cds-theme/host-patch/patch-asar.mjs revert
 
 ## 会改什么、不会改什么
 
-- 只改动归档里两个（或三个）成员的文本：`dsh-tool-fs`、`dsh-client-ui-tool`，以及可选的 web 前端 bundle。
+- 只改动归档里两到三个成员的文本：`dsh-tool-fs`、`dsh-client-ui-tool`，以及渲染层补丁针对的 DiffBlock 所在成员。0.4.1-alpha.1 的 DiffBlock 在 `@deepseek-ai/dsh-client-ui-primitives/lib/client.js`；旧版本在 `dsh-web-frontend/dist/assets/index-*.js`。
 - 不碰账号、配置、会话或 profile；不联网。
 - 每个被改的成员都会重算 sha256，重打包后整体校验 framing、偏移与逐个成员哈希。
 - 需要安装目录的写权限；如果 DSH 装在 `Program Files` 下，用管理员终端。
@@ -45,7 +48,9 @@ node node_modules/dsh-cds-theme/host-patch/patch-asar.mjs revert
 ## 两个必须知道的限制
 
 1. **DSH 升级会覆盖 `app.asar`，补丁随之消失。** 每次升级后重新跑 `status`，再 `apply`。
-2. **第二个补丁针对压缩过的前端 bundle**，它的定位串是构建产物：宿主一换构建，`status` 会报 `unavailable` 而不是"猜着打"。那时要么等本插件更新，要么只装第一个补丁（`--patch hunk-lines`）——它本身就足以让主题的卡片显示真实行号；第二个补丁只是让宿主自己那张卡片也能拿到行号。
+2. **渲染层补丁的定位串是宿主构建产物**（0.4.1-alpha.1 的 `DiffBlock` 实现位于 primitives 客户端模块），不是稳定 API。宿主一换构建且锚点改变时，`status` 会报 `unavailable` 或跳过该补丁而不是"猜着打"。那时要么等本插件更新，要么只装数据层（`--patch hunk-lines`）——它本身就足以让主题的卡片显示真实行号；渲染层只让宿主自己那张卡片也能拿到行号。
+
+0.4.1-alpha.1 的 `DiffBlock` 已经从 web-frontend 资产搬到 `dsh-client-ui-primitives/lib/client.js`，锚点已重新登记并通过 dry-run；数据层在 0.4.1 上与原锚点逐字节一致，直接复用。
 
 ## 高级
 

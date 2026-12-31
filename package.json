@@ -8,7 +8,8 @@
     "release:compare": "node market/compare-published.mjs --write",
     "market:index": "node market/build-index.mjs",
     "sync:host-patch": "node tools/sync-host-patch.mjs",
-    "test:tools": "node tools/sync-host-patch.mjs --check && node --test tools/test-patch-asar.mjs"
+    "test:host": "node --test tools/test-host-compat.mjs",
+    "test:tools": "node tools/sync-host-patch.mjs --check && node --test tools/test-patch-asar.mjs && node --test tools/test-host-compat.mjs"
   },
   "dependencies": {
     "zod": "^4.4.3"

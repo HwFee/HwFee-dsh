@@ -738,18 +738,43 @@ test('the route caps the body and reports a write failure', async function () {
   assert.equal(failed.json.reason, 'write-failed')
 })
 
-test('sessionWorkspace reads the live header, then the persisted one', async function () {
+test('sessionWorkspace reads the live header, then the persisted header through 0.4.1 sessionData', async function () {
   const live = {
     get(id) { return id === 'live' ? { header: { cwd: 'C:\\work\\live' } } : undefined },
   }
   assert.equal(await sessionWorkspace({ get: (name) => (name === 'sessions' ? live : undefined) }, 'live'),
     'C:\\work\\live')
-  assert.equal(await sessionWorkspace({ get: (name) => (name === 'sessions' ? live : undefined) }, 'cold'), null)
 
-  const controller = { async inspect(id) { return id === 'cold' ? { meta: { cwd: '/work/cold' } } : { meta: {} } } }
-  const ctx = { get: (name) => (name === 'sessionController' ? controller : undefined) }
+  const opened = []
+  let inspected = 0
+  const sessionData = {
+    async open(id, options) {
+      opened.push({ id, options })
+      return id === 'cold' ? { header: { cwd: '/work/cold' } } : { header: {} }
+    },
+  }
+  const ctx = {
+    get(name) {
+      if (name === 'sessions') return live
+      if (name === 'sessionData') return sessionData
+      if (name === 'sessionController') return { async inspect(id) { inspected += 1; return { meta: id === 'cold' ? { cwd: '/legacy' } : {} } } }
+      return undefined
+    },
+  }
   assert.equal(await sessionWorkspace(ctx, 'cold'), '/work/cold')
+  assert.deepEqual(opened, [{ id: 'cold', options: { mode: 'read' } }])
+  assert.equal(inspected, 0, '0.4.1 must not call the removed SessionController.inspect path')
   assert.equal(await sessionWorkspace(ctx, 'gone'), null)
+
+  const broken = { async open() { throw new Error('SESSION_DATA_CORRUPT') } }
+  assert.equal(await sessionWorkspace({ get: (name) => (name === 'sessionData' ? broken : undefined) }, 'cold'), null,
+    'a corrupt or missing stored Session degrades to plain text paste')
+
+  const controller = { async inspect(id) { return id === 'cold' ? { meta: { cwd: '/work/legacy' } } : { meta: {} } } }
+  const legacy = { get: (name) => (name === 'sessionController' ? controller : undefined) }
+  assert.equal(await sessionWorkspace(legacy, 'cold'), '/work/legacy',
+    'pre-0.4.1 hosts still resolve through the old inspect method')
+  assert.equal(await sessionWorkspace(legacy, 'gone'), null)
   assert.equal(await sessionWorkspace({ get: () => undefined }, 'x'), null, 'no services, no workspace')
 })
 

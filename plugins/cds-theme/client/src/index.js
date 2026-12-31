@@ -28,7 +28,8 @@
  *      `--dsw-elevation-*` tier (declared on `body, body *`, so an inline body
  *      style cannot reach it), the three-layer clay focus ring, the composer's
  *      three-state shadow, code blocks that follow the palette, and the serif
- *      hero greeting (`hero.js` marks the headline structurally). The chat
+ *      hero greeting (0.4.1's `conversation.hero.headline` HOC slot; `hero.js`
+ *      is the structural fallback for older hosts). The chat
  *      markdown body's table frame and quote rhythm live here too, painted on
  *      `data-cds-table` — a hook `markdown.js` writes on the table's scroll
  *      wrapper, whose own class is salted.
@@ -74,11 +75,12 @@
  * `[data-code-block-banner]`, `[data-menu-material]`, `[data-chat-flow]`, the
  * literal `.md-code-block` class, and the host's own `--dsl-code-block-*`
  * variables — never on a salted CSS-Modules class. Where no stable hook exists
- * (the sidebar root, the user bubble, the hero headline, the markdown table's
- * scroll wrapper) the theme goes through tokens, leaves the component alone, or
- * marks the element with its own attribute located from a stable anchor
- * (`data-cds-greeting` from the `data-slot` outlets, `data-cds-table` from
- * `[data-chat-flow]`). The new-session layout rides the host's published
+ * (the sidebar root, the user bubble, the markdown table's scroll wrapper) the
+ * theme goes through tokens, leaves the component alone, or marks the element
+ * with its own attribute located from a stable anchor (`data-cds-table` from
+ * `[data-chat-flow]`). The hero headline uses the official HOC slot on 0.4.1 and
+ * only falls back to the structural `data-cds-greeting` mark on older hosts.
+ * The new-session layout rides the host's published
  * `[data-content-phase]`, `[data-conversation-scroll]`, `[data-composer-seat]`
  * and `[data-input-scroll]` hooks and its own `--dsh-composer-text-max-height`.
  *

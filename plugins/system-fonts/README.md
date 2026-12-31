@@ -8,13 +8,13 @@ DeepSeek Harness (DSH) 的系统字体与行距插件。
 
 ## 安装与卸载
 
-在命令行运行，或在 DSH 的 **设置 → 插件 → 添加插件** 里直接输入 `dsh-system-fonts`：
+在命令行运行，或在 DSH 的 **设置 → 插件 → 添加插件** 里直接输入 `dsh-system-fonts@0.1.4`：
 
 ```bash
-dsh plugin --profile desktop add dsh-system-fonts
+dsh plugin --profile desktop add dsh-system-fonts@0.1.4 --registry=https://registry.npmjs.org
 ```
 
-**装完或卸完后必须彻底退出并重开 DSH。**
+**装完或卸完后必须彻底退出并重开 DSH。** 升级可复制 [`../../docs/update-prompt.md`](../../docs/update-prompt.md) 里的提示词。
 
 卸载：
 

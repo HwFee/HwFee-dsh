@@ -2446,6 +2446,17 @@ function themeModeRules(themeModeAvailable) {
     'body [data-slot="settings.general.item"] > [data-slot-item] > *:has(button[aria-pressed]:not([role="switch"])) {',
     '  display: none !important;',
     '}',
+    // 0.4.1 host GeneralSection draws each registration's separator as a
+    // ::before on its [data-slot-item] wrapper. Hiding only the row leaves the
+    // wrapper non-empty, so the hidden appearance row's separator and the next
+    // row's separator stack directly under Language and read as a thick line.
+    // Suppress the pseudo-element for the same wrapper. Keep this single-level
+    // :has(): nesting :has() inside :has() is invalid CSS and the rule is dropped,
+    // which is why the wrapper guard probes for the button as a descendant.
+    'body [data-slot="settings.general.item"] > [data-slot-item]:has(button[aria-pressed]:not([role="switch"]))::before {',
+    '  content: none !important;',
+    '  display: none !important;',
+    '}',
   ].join('\n')
 }
 
@@ -2555,9 +2566,10 @@ function fontRules() {
 /**
  * The hero greeting in the serif.
  *
- * The headline is marked `data-cds-greeting` by hero.js (structural lookup
- * from the host's healthy anchors — its own class is salted and must not be
- * targeted). Every value comes from `GREETING_DISPLAY` in typography.js, which
+ * On 0.4.1+ the official conversation.hero.headline HOC slot adds
+ * `data-cds-greeting-slot` to the host headline span; older hosts fall back to
+ * `data-cds-greeting` from hero.js's structural lookup (the salted class is
+ * never targeted). Every value comes from `GREETING_DISPLAY` in typography.js, which
  * is the reference's display row (`docs/v1/01-设计哲学与设计令牌体系.md:547`):
  * Serif family, `2.375rem` (38px), `1.2` (45.6px), Light `wght 330`, optical
  * size `"opsz" 48`. The reference weight — 330 — is what ships; the host
@@ -2569,15 +2581,23 @@ function fontRules() {
  * 330 is the reference value in both palettes.
  */
 function greetingRules() {
-  return [
-    '/* ---- hero greeting: the reference serif display -------------------- */',
-    '[data-cds-greeting] {',
+  const declaration = [
     '  font-family: var(--font-anthropic-serif) !important;',
     '  font-size: ' + GREETING_DISPLAY.size + ' !important;',
     '  line-height: ' + GREETING_DISPLAY.lineHeight + ' !important;',
     '  font-weight: ' + GREETING_DISPLAY.weight + ' !important;',
     '  font-variation-settings: ' + GREETING_DISPLAY.variationSettings + ';',
     '}',
+  ]
+  // two selectors, not a selector list: the fallback attribute stays a complete
+  // rule on its own (the 0.4.1 slot uses data-cds-greeting-slot; older hosts
+  // mark the structural headline with data-cds-greeting).
+  return [
+    '/* ---- hero greeting: the reference serif display -------------------- */',
+    '[data-cds-greeting] {',
+    ...declaration,
+    '[data-cds-greeting-slot] {',
+    ...declaration,
   ].join('\n')
 }
 

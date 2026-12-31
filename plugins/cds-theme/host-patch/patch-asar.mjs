@@ -98,7 +98,7 @@ export const PATCHES = [
         variants: [
           {
             // The same anchor was verified byte-for-byte against the rc.2 and rc.5 bundles.
-            build: '@deepseek-ai/dsh-tool-fs 0.2.1-rc.2 / 0.2.1-rc.5 / 0.2.2-rc.5',
+            build: '@deepseek-ai/dsh-tool-fs 0.2.1-rc.2 / 0.2.1-rc.5 / 0.2.2-rc.5 / 0.4.1-alpha.1',
             path: 'dsh/node_modules/@deepseek-ai/dsh-tool-fs/lib/index.js',
             marker: 'oldStart: hunk.oldStart',
             markerCount: 1,
@@ -219,7 +219,7 @@ export const PATCHES = [
         role: 'client: rebuilds each hunk before `diffCardModel`',
         variants: [
           {
-            build: '@deepseek-ai/dsh-client-ui-tool 0.2.1-rc.2 / 0.2.1-rc.5',
+            build: '@deepseek-ai/dsh-client-ui-tool 0.2.1-rc.2 / 0.2.1-rc.5 / 0.4.1-alpha.1',
             path: 'dsh/node_modules/@deepseek-ai/dsh-client-ui-tool/lib/client.js',
             marker: 'const { path, oldText, newText, oldStart, newStart } = hunk;',
             markerCount: 1,
@@ -265,7 +265,7 @@ export const PATCHES = [
             // backtick string literals (the rc.2/rc.5 libs were tab-indented).
             // The anchor below is the exact build text, so an unknown rebuild
             // still fails loudly instead of matching a loose pattern.
-            build: '@deepseek-ai/dsh-client-ui-tool 0.2.2-rc.5',
+            build: '@deepseek-ai/dsh-client-ui-tool 0.2.2-rc.5 / 0.4.1-alpha.1',
             path: 'dsh/node_modules/@deepseek-ai/dsh-client-ui-tool/lib/client.js',
             marker: 'const{path,oldText,newText,oldStart,newStart}=hunk;',
             markerCount: 1,
@@ -284,23 +284,22 @@ export const PATCHES = [
   },
   {
     id: 'diff-start-attrs',
-    file: 'patches/dsh-web-frontend-diff-start.patch',
+    file: 'patches/dsh-diff-start-attrs.patch',
     summary: 'publish each hunk\'s start line onto its first row, where the theme can read it',
-    // A MINIFIED, 192-line, single-line-heavy Vite bundle. The anchors below are exact byte
-    // matches against one build; a rebuild renames/merges these helpers and this patch will
-    // refuse to apply. That is why it ships separately and `status` marks it SKIPPED rather
-    // than failing the whole run.
+    // The DiffBlock row builder moved between host releases: 0.2.x shipped it inside the
+    // hashed web-frontend Vite asset, while 0.4.1-alpha.1 exports it from the primitives
+    // package's client module. Each variant below records one exact, reviewed build; an
+    // unknown build is SKIPPED, never rewritten by a loose identifier matcher.
     //
-    // WHY there are two variants instead of one loose minified-name matcher: the identifiers
-    // (`X_`/`gF` in rc.2, `Q_`/`xF` in rc.5) are build outputs, not API. A generic regex would
-    // match a renamed or restructured function and publish a wrong line number instead of
-    // failing loudly. Each variant is an exact, reviewed build; an unknown build is SKIPPED.
+    // Why exact anchors instead of a generic regex: minified identifiers are build outputs,
+    // not API. A regex that matched a renamed or restructured function could publish a
+    // confidently wrong line number. Selection is by exact path plus exact anchor evidence.
     fragile: 'high',
     requires: ['hunk-lines'],
     targets: [
       {
-        id: 'web-frontend-diff-block',
-        role: 'web frontend: DiffBlock row builder',
+        id: 'diff-block-rows',
+        role: 'DiffBlock row builder (web-frontend asset or ui-primitives client module)',
         variants: [
           {
             build: '@deepseek-ai/dsh-web-frontend 0.2.1-rc.2 (index-CN7NIWNw.js)',
@@ -421,6 +420,43 @@ export const PATCHES = [
                 anchor: 'E.map((D,P)=>m.jsx("div",{className:pe(sr.line,D7[D.kind]),children:D.text},P))',
                 replace:
                   'E.map((D,P)=>m.jsx("div",{className:pe(sr.line,D7[D.kind]),children:D.text,"data-diff-new-start":D.start===void 0?void 0:D.start.newStart,"data-diff-old-start":D.start===void 0?void 0:D.start.oldStart},P))',
+              },
+            ],
+          },
+          {
+            // 0.4.1-alpha.1 split the readable DiffBlock implementation out of the
+            // web-frontend Vite asset and into the primitives client module. The
+            // row builder and both map sites are still unminified; these anchors
+            // are exact bytes from the shipped 1.7 MB lib/client.js.
+            build: '@deepseek-ai/dsh-client-ui-primitives 0.4.1-alpha.1 (lib/client.js)',
+            path: 'dsh/node_modules/@deepseek-ai/dsh-client-ui-primitives/lib/client.js',
+            marker: 'data-diff-new-start',
+            markerCount: 2,
+            edits: [
+              {
+                id: 'buildRows-carry-start',
+                // Same arithmetic as the 0.2.x variants: `diff` is the persisted hunk
+                // (carrying patch 1's file starts), `hunk` is a local re-diff whose own
+                // starts are snippet-relative. The first row of each local hunk carries
+                // the re-based file starts; later rows inherit them from the counter.
+                // A fallback local hunk has no starts, so no attribute is published
+                // rather than printing NaN.
+                anchor:
+                  'for(const[index,hunk]of localHunks(diff).entries()){if(index>0)rows.push({kind:`gap`,text:`⋯`});for(const line of hunk.lines){const kind=line.startsWith(`-`)?`del`:line.startsWith(`+`)?`add`:`context`;rows.push({kind,text:line.slice(1)})}}',
+                replace:
+                  'for(const[index,hunk]of localHunks(diff).entries()){if(index>0)rows.push({kind:`gap`,text:`⋯`});let first=true;for(const line of hunk.lines){const kind=line.startsWith(`-`)?`del`:line.startsWith(`+`)?`add`:`context`;const row={kind,text:line.slice(1)};if(first&&diff.newStart!==void 0&&hunk.newStart!==void 0){first=false;row.start={newStart:diff.newStart+hunk.newStart-1,oldStart:(diff.oldStart===void 0?diff.newStart:diff.oldStart)+(hunk.oldStart===void 0?hunk.newStart:hunk.oldStart)-1}}rows.push(row)}}',
+              },
+              {
+                id: 'emit-attr-head-primitives',
+                anchor: 'head.map((row,index)=>(0,react_jsx_runtime.jsx)(`div`,{className:clsx(DiffBlock_module_css_default.line,ROW_CLASS[row.kind]),children:row.text},index))',
+                replace:
+                  'head.map((row,index)=>(0,react_jsx_runtime.jsx)(`div`,{className:clsx(DiffBlock_module_css_default.line,ROW_CLASS[row.kind]),children:row.text,"data-diff-new-start":row.start===void 0?void 0:row.start.newStart,"data-diff-old-start":row.start===void 0?void 0:row.start.oldStart},index))',
+              },
+              {
+                id: 'emit-attr-tail-primitives',
+                anchor: 'tail.map((row,index)=>(0,react_jsx_runtime.jsx)(`div`,{className:clsx(DiffBlock_module_css_default.line,ROW_CLASS[row.kind]),children:row.text},index))',
+                replace:
+                  'tail.map((row,index)=>(0,react_jsx_runtime.jsx)(`div`,{className:clsx(DiffBlock_module_css_default.line,ROW_CLASS[row.kind]),children:row.text,"data-diff-new-start":row.start===void 0?void 0:row.start.newStart,"data-diff-old-start":row.start===void 0?void 0:row.start.oldStart},index))',
               },
             ],
           },

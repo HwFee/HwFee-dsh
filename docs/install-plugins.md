@@ -10,6 +10,8 @@
 
 执行本手册：用户要求安装 / 升级 / 重装 / 核对插件版本，或要求确认某个插件是否生效。
 
+可复制的升级提示词见 [`update-prompt.md`](update-prompt.md)。
+
 不执行：只是改插件源码（走 `AGENTS.md` 的构建与发布流程）、要求发布到 npm（走 `market/SUBMISSION-FLOW.md`）。
 
 ---
@@ -55,8 +57,8 @@ Test-Path "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin
 需要手工逐条装（脚本不可用、或只装一个）时，用写死版本的等价命令：
 
 ```powershell
-dsh plugin --profile desktop add dsh-cds-theme@0.1.11 --registry=https://registry.npmjs.org
-dsh plugin --profile desktop add dsh-system-fonts@0.1.3 --registry=https://registry.npmjs.org
+dsh plugin --profile desktop add dsh-cds-theme@0.1.12 --registry=https://registry.npmjs.org
+dsh plugin --profile desktop add dsh-system-fonts@0.1.4 --registry=https://registry.npmjs.org
 ```
 
 没有 npm 账号时用 Release 资产（资产名去 scope）：`https://github.com/HwFee/HwFee-dsh/releases/download/<plugin>-v<version>/<asset>.tgz`。
@@ -138,5 +140,6 @@ node node_modules/dsh-cds-theme/host-patch/patch-asar.mjs revert
 - `apply` 会先写 `app.asar.bak-<时间戳>`，重打包后校验 framing、偏移与逐成员 sha256；失败时必须 `revert`。
 - **DSH 每次升级覆盖 `app.asar`**，升级后重新 `status` 再决定是否 `apply`。
 - 旧会话不会变成有行号：它们的起点在记录时已丢失，卡片继续显示 `—`。
+- `--patch hunk-lines` 只装数据层，已足够让主题自绘的 edit / write 卡片显示真实行号；完整 `apply` 还会更新宿主自己的 `DiffBlock`（0.4.1-alpha.1 位于 `dsh-client-ui-primitives/lib/client.js`）。
 
 详见 [`../plugins/cds-theme/host-patch/README.md`](../plugins/cds-theme/host-patch/README.md)。
